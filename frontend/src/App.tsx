@@ -38,11 +38,18 @@ export default function App() {
   const workbooks = files.filter((d) => d.kind === "workbook");
   // The sample until you upload your own; an upload selects the new file.
   const workbook = workbooks.find((d) => d.id === chosen) ?? workbooks[0];
+  // The selected model's own runs, so its status does not depend on what else ran lately.
+  const docRuns = useLive(
+    useCallback(() => (workbook ? api.runs(`document_id=${workbook.id}&limit=30`) : Promise.resolve([] as Run[])), [workbook?.id]),
+    5000,
+    [workbook?.id],
+  );
   const tender = files.find((d) => d.kind === "tender");
   const current = SCREENS.find((s) => s.key === screen) ?? ASSUMPTIONS;
   const runList = (runs.data ?? []) as Run[];
-  const progress = progressFor(runList, workbook);
-  const engine = runList.find((r) => r.kind === "engine" && r.status === "succeeded" && r.document_id === workbook?.id && !r.params?.scenario_id);
+  const mine = [...((docRuns.data ?? []) as Run[]), ...runList];
+  const progress = progressFor(mine, workbook);
+  const engine = mine.find((r) => r.kind === "engine" && r.status === "succeeded" && r.document_id === workbook?.id && !r.params?.scenario_id);
   const ourMw = (engine?.result as EngineResult | undefined)?.our_mw;
 
   return (

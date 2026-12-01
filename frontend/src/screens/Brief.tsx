@@ -26,7 +26,7 @@ export function Brief({ workbook, docs }: { workbook: Doc; docs: Doc[] }) {
         <Card title="Walk-away" value={inr(b.walk_away)} note={b.basis.length ? "Never go under this in the auction. Computed on the corrected model." : "Never go under this in the auction."} tone="red" />
       </section>
       {b.basis.length > 0 && <p className="note">Floor computed on: {b.basis.join("; ")}.</p>}
-      {b.reasons.length > 0 && <ul className="reasons">{b.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+      {b.reasons.length > 0 && <ul className="reasons">{b.reasons.filter((r) => !r.startsWith("Floor computed on")).map((r) => <li key={r}>{r}</li>)}</ul>}
       {Object.entries(b.problems ?? {}).map(([k, why]) => (
         <p key={k} className="alert">The {AGENT_NAME[k] ?? k} could not work on this model: {why} <button className="ghost" onClick={() => start(k)}>Try again</button></p>
       ))}

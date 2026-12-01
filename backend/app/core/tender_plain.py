@@ -13,7 +13,6 @@ from typing import Any
 from .brief import must_dos
 
 OUR_MW = 200.0
-CRORE = 1e7
 
 # What each unusual clause means. Keys are the Reader's field names.
 MEANING: dict[str, dict[str, str]] = {
@@ -103,12 +102,14 @@ def _money(facts_list: list[dict[str, Any]], facts: dict[str, Any]) -> str | Non
     dues = must_dos(facts_list, OUR_MW)
     if not dues:
         return None
-    names = {"emd": "bid security (EMD)", "pbg": "performance guarantee (PBG)", "success_charge": "success charge"}
+    names = {
+        "emd": "bid security (EMD)",
+        "pbg": "performance guarantee (PBG)",
+        "success_charge": "success charge",
+        "net_worth": "net worth to show",
+    }
     bits = [f"{names.get(k, k)} INR {v['cr']:.1f} crore{_clause(facts, v['from'])}" for k, v in dues.items()]
     text = f"For a {OUR_MW:.0f} MW bid: " + ", ".join(bits) + "."
-    worth = _value(facts, "net_worth_per_mw")
-    if worth is not None:
-        text += f" Net worth needed: INR {worth * OUR_MW / CRORE:.0f} crore{_clause(facts, 'net_worth_per_mw')}."
     text += " The EMD is lost if we withdraw or refuse an award we had to take."
     return text
 

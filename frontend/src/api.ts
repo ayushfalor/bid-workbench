@@ -225,4 +225,7 @@ export class UploadRefused extends Error {
 
 export const inr = (v: number | null | undefined, digits = 2) => (v == null ? "n/a" : `₹${v.toFixed(digits)}`);
 export const pct = (v: number | null | undefined, digits = 0) => (v == null ? "n/a" : `${(v * 100).toFixed(digits)}%`);
-export const paise = (v: number) => `${v >= 0 ? "+" : ""}${(v * 100).toFixed(1)} paise`;
+export const paise = (v: number) => {
+  const p = Math.abs(v * 100) < 0.05 ? 0 : v * 100;
+  return `${p > 0 ? "+" : ""}${p.toFixed(1)} paise`;
+};

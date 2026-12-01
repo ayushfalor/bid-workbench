@@ -3,6 +3,13 @@ import { type ChatReply, api } from "./api";
 
 type Turn = { who: "you" | "copilot"; text: string; reply?: ChatReply };
 
+// "min_dscr=1.3787036471839273" reads as "min_dscr=1.379"; the check itself used the full value.
+const tidy = (pair: string) => {
+  const [k, v] = pair.split("=");
+  const n = Number(v);
+  return Number.isFinite(n) ? `${k}=${Number(n.toPrecision(4))}` : pair;
+};
+
 export function Copilot({ workbookId, open, onClose }: { workbookId?: string; open: boolean; onClose: () => void }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
@@ -42,7 +49,7 @@ export function Copilot({ workbookId, open, onClose }: { workbookId?: string; op
                 {t.reply.run_id && <> · engine run {t.reply.run_id.slice(0, 8)}</>}
               </p>
             )}
-            {t.reply && t.reply.grounded.length > 0 && <p className="note">numbers checked against: {t.reply.grounded.slice(0, 6).join(", ")}</p>}
+            {t.reply && t.reply.grounded.length > 0 && <p className="note">numbers checked against: {t.reply.grounded.slice(0, 6).map(tidy).join(", ")}</p>}
           </div>
         ))}
       </div>

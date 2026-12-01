@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type Doc, type EngineResult, type LiveRead, type Observation, type RivalResult, api, inr, pct } from "../api";
 import { Ladder } from "../charts";
 import { useLive } from "../hooks";
@@ -39,6 +39,7 @@ export function Live({ workbook }: { workbook: Doc }) {
   const [draft, setDraft] = useState({ minute: "0", bidder: L1, other: "", tariff: "" });
   const [read, setRead] = useState<LiveRead | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const latest = useRef(0); // answers can land out of order; only the newest request may paint
   const ourPrice = board.ourPrice ?? rec?.entry_bid ?? null;
 
   useEffect(() => {
@@ -52,6 +53,7 @@ export function Live({ workbook }: { workbook: Doc }) {
   useEffect(() => {
     if (ourPrice == null) return;
     const id = setTimeout(() => {
+      const mine = ++latest.current;
       api
         .live(workbook.id, {
           observations: board.observations,
@@ -60,8 +62,14 @@ export function Live({ workbook }: { workbook: Doc }) {
           our_rank: board.ourRank,
           assume_pace_holds: board.assumePace,
         })
-        .then((r) => (setRead(r), setError(null)))
-        .catch((e: Error) => setError(e.message));
+        .then((r) => {
+          if (mine !== latest.current) return;
+          setRead(r);
+          setError(null);
+        })
+        .catch((e: Error) => {
+          if (mine === latest.current) setError(e.message);
+        });
     }, 250);
     return () => clearTimeout(id);
   }, [workbook.id, board, ourPrice]);
