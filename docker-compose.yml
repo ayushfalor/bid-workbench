@@ -12,6 +12,7 @@ x-backend-env: &backend-env
   SEED_SAMPLES: ${SEED_SAMPLES:-true}
   SIM_SEED: ${SIM_SEED:-42}
   LOG_LEVEL: ${LOG_LEVEL:-info}
+  FILES_DIR: /data/files
 
 services:
   db:
@@ -35,6 +36,8 @@ services:
       dockerfile: backend/Dockerfile
     image: bid-workbench-backend:local
     environment: *backend-env
+    volumes:
+      - files:/data/files
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:
@@ -55,6 +58,8 @@ services:
     image: bid-workbench-backend:local
     command: ["python", "-m", "app.worker"]
     environment: *backend-env
+    volumes:
+      - files:/data/files
     depends_on:
       api:
         condition: service_healthy
@@ -71,3 +76,4 @@ services:
 
 volumes:
   pgdata:
+  files:  # the uploaded files, content-addressed (D-014); back up with the database

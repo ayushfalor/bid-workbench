@@ -4,6 +4,8 @@
 #   bash scripts/restore-db.sh backups/bidbench-20260101-020000.sql.gz bidbench_check  # into that db, keep it
 #   FORCE=1 bash scripts/restore-db.sh <dump> bidbench                            # replace the live database
 # Prints "documents: N" so a caller (or the eval suite) can check the restore against the live app.
+# The files go back separately: tar -xzf backups/bidbench-files-<stamp>.tar.gz -C /data/files (inside the api
+# container: docker compose exec -T api tar -xz -C /data/files < backups/bidbench-files-<stamp>.tar.gz).
 set -euo pipefail
 DUMP="${1:?Usage: bash scripts/restore-db.sh <dump.sql.gz> [database]}"
 TARGET="${2:-bidbench_restore_scratch}"

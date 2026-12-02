@@ -16,7 +16,7 @@ from sqlalchemy import select, update
 from ..config import Settings, get_settings
 from ..db import SessionLocal
 from ..db import engine as db_engine
-from ..files import materialize
+from ..files import document_path
 from ..models import Document, Run
 
 
@@ -47,9 +47,7 @@ class AgentContext:
             doc = s.get(Document, self.document_id)
             if doc is None:
                 raise ValueError(f"Document {self.document_id} not found")
-            ext = "." + doc.filename.rsplit(".", 1)[-1].lower()
-            path = materialize(doc.sha256, ext, doc.content)
-            return doc, path
+            return doc, document_path(doc)
 
     def latest_result(self, kind: str, document_id: Any | None = None) -> dict[str, Any] | None:
         """Read another agent's latest finished output (agents never call each other directly)."""
@@ -100,8 +98,7 @@ def tender_path() -> str | None:
         doc = s.scalars(select(Document).where(Document.kind == "tender").limit(1)).first()
         if doc is None:
             return None
-        ext = "." + doc.filename.rsplit(".", 1)[-1].lower()
-        return materialize(doc.sha256, ext, doc.content)
+        return document_path(doc)
 
 
 # Import order = pipeline order, and REGISTRY keeps it, so do not let isort sort this line.

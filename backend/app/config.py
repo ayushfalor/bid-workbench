@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     samples_dir: str = _default_samples_dir()
     cache_dir: str = str(Path(_default_samples_dir()).parent / "cache")  # LLM outputs keyed by file hash
     work_dir: str = "/tmp/bidbench"
+    files_dir: str = "/tmp/bidbench/files"  # the file store (D-014); a named volume in Docker
     sim_seed: int = 42
     worker_poll_seconds: float = 1.0
     max_upload_mb: int = 50

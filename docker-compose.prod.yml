@@ -31,8 +31,10 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://bidbench:${POSTGRES_PASSWORD:-bidbench}@db:5432/bidbench
       KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      FILES_DIR: /data/files
     volumes:
       - backups:/backups
+      - files:/data/files:ro  # the uploaded files, tarred next to the dump (D-014)
     depends_on:
       db:
         condition: service_healthy

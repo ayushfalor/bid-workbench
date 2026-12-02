@@ -121,10 +121,15 @@ browser ──> web (nginx + React) ──> api (FastAPI) ──> db (Postgres 1
 | Engine | Win odds and profit at every price point, and how they move with inputs | built (price ladder, three numbers, replay) |
 | Copilot | Chat: what-ifs become scenarios, the engine reruns | built (rule-based offline, every number grounded) |
 
-**Database: three working tables plus settings.** `documents` (files, bytes stored in the row), `runs`
-(every agent execution: job queue, live progress and audit log; a finished run is never modified, which
-is what makes a rival snapshot frozen), `scenarios` (named what-ifs), and `settings` (the key pasted on
-the Setup screen, D-012). Agent outputs are JSONB, so no table per agent.
+**Database and files.** `documents` (name, hash, size and the file's path in the store), `runs` (every
+agent execution: job queue, live progress and audit log; a finished run is never modified, which is what
+makes a rival snapshot frozen), `scenarios` (named what-ifs), `tender_facts` (one row per fact per Reader
+run: field, value, clause, page, quote, verified, which run, D-015) and `settings` (the key pasted on the
+Setup screen, D-012). Agent outputs are JSONB, so no table per agent. The uploaded files themselves are
+not in the database: they sit in a content-addressed file store (`files/ab/abcd….xlsx`, one write per
+unique file, D-014) on a Docker volume shared by the API and the worker; one module knows the layout,
+so moving it to S3 is a one-module change. `scripts/backup-db.sh` writes the dump and a tar of the store
+side by side.
 
 **Screens, in the order a new user meets them.** *Setup*: load files, watch four ticks, turn on live AI.
 *Bid Brief*: the three numbers and why. *War Room*: win chance against return at every price; change any
@@ -233,7 +238,7 @@ seen, and they run on every push.
 | **Switching fixes on and off** on the Audit screen | Some fixes change formulas, not just numbers, so a simple toggle cannot apply them, and we never let the screen do its own arithmetic. | Use the bridge on the Bid Brief: it shows what each fix is worth, one line at a time. |
 | **A "connectivity by date" must-do** | No clause in the tender gives that date. We would rather show four must-dos we can prove than five with one guessed. | Check the connectivity deadline against the RfS yourself. |
 | **Reading scanned PDFs** | This tender has a proper text layer, and OCR would add a heavy dependency for a case we did not have. | A scanned tender will be read as empty pages and say so. |
-| **A database migration tool** | There are four small tables, created automatically on start. A migration framework would be more machinery than the problem needs. | If the table layout changes, `make reset` rebuilds the database. |
+| **A database migration tool** | There are five small tables, created automatically on start, and the one schema change so far (files out of the rows) migrates itself on start. A migration framework would be more machinery than the problem needs. | If the table layout changes again, `make reset` rebuilds the database. |
 | **A live feed from the auction portal** | SECI's portal has no data feed; it shows each bidder its own price, its rank, the lowest price and the clock. So the Live Auction screen takes those by typing, which is how a bid manager reads them off the portal anyway. | During the auction one person types the board as it moves; the advice updates within a second. |
 | **A hosted version** | It is built to run on your own machine, which is how it is evaluated. The server setup is included and tested for shape, but nothing is deployed. | Run it locally; the optional deploy steps are there if you ever want them. |
 | **A model writing the answers** when there is no key | Reviewers run without a key, so the Copilot understands what-ifs and the common questions by rule. With a key it uses a model only for questions the rules cannot answer, and still checks every number. | Without a key the Copilot is precise but literal; with one it is more conversational, never less honest. |
