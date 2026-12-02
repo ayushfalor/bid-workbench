@@ -1,4 +1,4 @@
-"""Docs are part of the product: a phase is not done until its doc answers reviewers' questions."""
+"""Docs are part of the product: a phase is not done until its doc answers the questions a reader would ask."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def test_every_closed_phase_has_a_complete_doc(repo_root):
         text = doc.read_text()
         missing = [h for h in REQUIRED if h not in text]
         assert not missing, f"phase-{n}.md missing {missing}"
-        assert text.count("**Q:") >= 6, f"phase-{n}.md needs at least 6 reviewer questions with answers"
+        assert text.count("**Q:") >= 6, f"phase-{n}.md needs at least 6 questions with answers"
 
 
 def test_assumptions_register_and_readme(repo_root):

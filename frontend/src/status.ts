@@ -7,8 +7,10 @@ export type Progress = { steps: Step[]; status: string; tone: "ok" | "busy" | "d
 
 const NAMES: Record<string, string> = { reader: "Read", auditor: "Audited", rival: "Rivals", engine: "Priced" };
 
-export function progressFor(runs: Run[], workbook: Doc | undefined): Progress {
+export function progressFor(runs: Run[], workbook: Doc | undefined, mapStatus?: string | null): Progress {
   if (!workbook) return { steps: [], status: "No bid model yet", tone: "off", priced: false };
+  if (mapStatus === "proposed") return { steps: [], status: "Needs your confirmation on Setup", tone: "busy", priced: false };
+  if (mapStatus === "refused") return { steps: [], status: "Cannot be read as a bid model", tone: "down", priced: false };
   const steps: Step[] = ["reader", "auditor", "rival", "engine"].map((kind) => {
     const mine = runs.filter((r) => r.kind === kind && (kind === "rival" || r.document_id === workbook.id) && !r.params?.scenario_id);
     const latest = mine[0];

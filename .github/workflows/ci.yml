@@ -1,5 +1,5 @@
 # Always on: every push and pull request runs the evals twice, fast (no Docker)
-# and as a reviewer would (Docker, no .env, no API key).
+# and as a fresh user would (Docker, no .env, no API key).
 name: ci
 
 on:
@@ -35,7 +35,7 @@ jobs:
         run: python -m pytest -q -m "not stack"
 
   stack:
-    name: Full stack in Docker (like a reviewer)
+    name: Full stack in Docker (like a fresh user)
     needs: fast
     runs-on: ubuntu-latest
     timeout-minutes: 25

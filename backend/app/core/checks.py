@@ -644,7 +644,7 @@ def unsupported_function_findings(model: Model) -> list[Finding]:
 
 
 def circular_reference_findings(model: Model) -> list[Finding]:
-    """A loop we solved by iteration, so the reviewer knows the number came from repeating it."""
+    """A loop we solved by iteration, so the reader knows the number came from repeating it."""
     return [
         Finding(
             id="circular_reference",

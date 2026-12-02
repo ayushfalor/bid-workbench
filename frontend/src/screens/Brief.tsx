@@ -1,4 +1,4 @@
-import { type Brief as BriefT, type Doc, api, inr, paise } from "../api";
+import { type Brief as BriefT, type Doc, type RiskReport, api, inr, paise, pct } from "../api";
 import { useLive } from "../hooks";
 
 const AGENT_DOC: Record<string, "workbook" | "history"> = { auditor: "workbook", engine: "workbook", rival: "history" };
@@ -7,6 +7,8 @@ const MUST_DO_NAMES: Record<string, string> = { emd: "EMD", pbg: "PBG", success_
 
 export function Brief({ workbook, docs }: { workbook: Doc; docs: Doc[] }) {
   const brief = useLive(() => api.brief(workbook.id), 4000, [workbook.id]);
+  const risk = useLive(() => api.risk(workbook.id).catch(() => null), 15000, [workbook.id]);
+  const r: RiskReport | null = risk.data && risk.data.available ? risk.data : null;
   const b: BriefT | null = brief.data;
   if (brief.error) return <p className="alert">{brief.error}</p>;
   if (!b) return <p className="note">Loading the brief.</p>;
@@ -26,6 +28,13 @@ export function Brief({ workbook, docs }: { workbook: Doc; docs: Doc[] }) {
         <Card title="Walk-away" value={inr(b.walk_away)} note={b.basis.length ? "Never go under this in the auction. Computed on the corrected model." : "Never go under this in the auction."} tone="red" />
       </section>
       {b.basis.length > 0 && <p className="note">Floor computed on: {b.basis.join("; ")}.</p>}
+      {r && (
+        <section className="cards" aria-label="Risk">
+          <Card title="Chance the model clears the hurdle at the entry bid" value={r.at_entry ? pct(r.at_entry.p_hurdle) : "n/a"} note={`${pct(r.hurdle)} hurdle, with ${r.ranges.length} inputs allowed to stray within their ranges (${r.draws.toLocaleString()} draws).`} />
+          <Card title={`Walk-away with ${pct(r.confidence)} confidence`} value={r.risk_walk_away != null ? inr(r.risk_walk_away) : "never"} note={`The board's point walk-away ${inr(r.point_walk_away)} clears the hurdle ${r.at_walk_away ? pct(r.at_walk_away.p_hurdle) : "n/a"} of the time. The lowest price that clears it ${pct(r.confidence)} of the time is this one.`} tone="red" />
+          <Card title="Held fixed" value={String(r.fixed.length)} note={r.fixed.length ? `Inputs the map is not sure of, kept at the model's number: ${r.fixed.map((f) => f.title.toLowerCase()).join(", ")}.` : "Every input with a range is one the map is sure about."} />
+        </section>
+      )}
       {b.reasons.length > 0 && <ul className="reasons">{b.reasons.filter((r) => !r.startsWith("Floor computed on")).map((r) => <li key={r}>{r}</li>)}</ul>}
       {Object.entries(b.problems ?? {}).map(([k, why]) => (
         <p key={k} className="alert">The {AGENT_NAME[k] ?? k} could not work on this model: {why} <button className="ghost" onClick={() => start(k)}>Try again</button></p>
@@ -72,7 +81,7 @@ export function Brief({ workbook, docs }: { workbook: Doc; docs: Doc[] }) {
           <thead><tr><th>Item</th><th className="num">Amount</th><th>Basis</th></tr></thead>
           <tbody>
             {Object.entries(b.must_dos).map(([k, m]) => (
-              <tr key={k}><td>{MUST_DO_NAMES[k] ?? k}</td><td className="num">₹{m.cr.toFixed(1)} Cr</td><td className="what">₹{m.per_mw_inr.toLocaleString("en-IN")}/MW on {m.our_mw} MW, clause {m.clause}, page {m.pdf_page}</td></tr>
+              <tr key={k}><td>{MUST_DO_NAMES[k] ?? k}{m.confirmed && <span className="tag tag-ok">signed off</span>}</td><td className="num">₹{m.cr.toFixed(1)} Cr</td><td className="what">₹{m.per_mw_inr.toLocaleString("en-IN")}/MW on {m.our_mw} MW, clause {m.clause}, page {m.pdf_page}</td></tr>
             ))}
             {Object.keys(b.must_dos).length === 0 && <tr><td colSpan={3} className="note">Filled in from the tender once the Reader has read it.</td></tr>}
           </tbody>

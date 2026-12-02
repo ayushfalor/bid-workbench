@@ -15,11 +15,13 @@ from ..core.excel_engine import get_engine
 from ..core.patching import engine_for, merge
 from ..core.simulate import price_ladder, recommend
 from ..core.workbook_reader import key_cells
+from ..maps import anchor_cells
 from . import AgentContext, agent
 
 
-def _defaults(path: str, eng) -> tuple[str | None, str | None, str | None]:
-    cells = key_cells(path, eng.defined_names)
+def _defaults(path: str, eng, document_id: Any) -> tuple[str | None, str | None, str | None]:
+    """The anchor cells from the confirmed map (D-016); the label rules only when no map exists."""
+    cells = anchor_cells(document_id, path) or key_cells(path, eng.defined_names)
     return cells["tariff"], cells["equity_irr"], cells["min_dscr"]
 
 
@@ -52,7 +54,7 @@ def run(ctx: AgentContext) -> dict[str, Any]:
     """
     doc, path = ctx.document()
     base = get_engine(path)
-    variable, irr_cell, dscr_cell = _defaults(path, base)
+    variable, irr_cell, dscr_cell = _defaults(path, base, getattr(doc, "id", None))
     variable = ctx.params.get("variable", variable)
     irr_cell = ctx.params.get("irr_cell", irr_cell)
     dscr_cell = ctx.params.get("dscr_cell", dscr_cell)

@@ -222,7 +222,7 @@ def _llm_answer(message: str, stored: Stored) -> tuple[str, list[Any], float]:
     return (text or CANNOT_ANSWER), [data], cost
 
 
-def answer(message: str, path: str, stored: Stored) -> dict[str, Any]:
+def answer(message: str, path: str, stored: Stored, cells: dict[str, str] | None = None) -> dict[str, Any]:
     """The reply, the scenario it created (if any), and the tool outputs every number came from.
 
     Rules first: what-ifs, rival requests and the common questions are deterministic and need no
@@ -235,7 +235,7 @@ def answer(message: str, path: str, stored: Stored) -> dict[str, Any]:
         text = RIVALS_FROZEN
     elif "what if" not in lower and (price := PRICE_QUESTION.search(message)) is not None:
         text, tools = _price_point_answer(stored, float(price.group(1)))
-    elif (wi := parse_what_if(message, path)) is not None:
+    elif (wi := parse_what_if(message, path, cells)) is not None:
         text, tools = _what_if_answer(wi, path)
         scenario = {"name": f"{wi.label}: {wi.phrase}", "overrides": {wi.cell: wi.after}, "what_if": asdict(wi)}
     elif any(w in lower for w in ("walk-away", "walk away", "entry", "target", "recommend", "ladder", "bid at")):

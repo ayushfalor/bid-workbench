@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { type Agent, type Doc, type EngineResult, type Health, type Run, api } from "./api";
+import { type Agent, type Doc, type EngineResult, type Health, type MapQuality, type Run, api } from "./api";
 import { Copilot } from "./Copilot";
 import { useLive, useScreen } from "./hooks";
 import { Assumptions } from "./screens/Assumptions";
@@ -46,9 +46,14 @@ export default function App() {
   );
   const tender = files.find((d) => d.kind === "tender");
   const current = SCREENS.find((s) => s.key === screen) ?? ASSUMPTIONS;
+  const map = useLive(
+    useCallback(() => (workbook ? api.map(workbook.id) : Promise.resolve(null)), [workbook?.id]),
+    6000,
+    [workbook?.id],
+  );
   const runList = (runs.data ?? []) as Run[];
   const mine = [...((docRuns.data ?? []) as Run[]), ...runList];
-  const progress = progressFor(mine, workbook);
+  const progress = progressFor(mine, workbook, map.data?.status);
   const engine = mine.find((r) => r.kind === "engine" && r.status === "succeeded" && r.document_id === workbook?.id && !r.params?.scenario_id);
   const ourMw = (engine?.result as EngineResult | undefined)?.our_mw;
 
@@ -78,6 +83,7 @@ export default function App() {
           <span>{workbook ? `${workbook.filename}${workbook.meta?.sample ? " (sample project)" : ""}` : "No bid model"}</span>
           <span className="project-status">{progress.status}</span>
         </div>
+        {map.data?.quality && <ReadQuality q={map.data.quality} probe={!!map.data.probe?.engine_ok} />}
         <nav className="tabs" aria-label="Screens">
           {SCREENS.map((s) => (
             <a key={s.key} href={`#/${s.key}`} className={s.key === screen ? "active" : ""} title={s.hint}>{s.title}</a>
@@ -96,6 +102,11 @@ export default function App() {
           agents={(agents.data ?? []) as Agent[]}
           runs={runList}
           progress={progress}
+          map={map.data ?? null}
+          onMapChanged={() => {
+            map.refresh();
+            runs.refresh();
+          }}
           onUploaded={(id) => {
             setChosen(id);
             docs.refresh();
@@ -115,6 +126,16 @@ export default function App() {
         <a href="#/assumptions">Every assumed number</a> · <a href="/docs">API reference</a> · <a href="/api/selftest">self test</a>
       </footer>
     </main>
+  );
+}
+
+function ReadQuality({ q, probe }: { q: MapQuality; probe: boolean }) {
+  const parity = q.formulas_compared ? `${q.formulas_matched} of ${q.formulas_compared} formulas recalculate as Excel saved them` : "formulas not yet compared";
+  const unnamed = q.unnamed_drivers.length ? `${q.unnamed_drivers.length} driver${q.unnamed_drivers.length === 1 ? "" : "s"} the map does not name` : "every ranked driver named";
+  return (
+    <p className="read-quality" title="How well the model was read: cells found with sure evidence, picks confirmed by a person, top drivers the map names, and the formula check">
+      Model read: {q.roles_sure} of {q.roles_total} roles sure{q.roles_by_user ? `, ${q.roles_by_user} confirmed by you` : ""} · {probe ? "behaviour checked" : "behaviour not checked"} · {unnamed} · {parity}.
+    </p>
   );
 }
 

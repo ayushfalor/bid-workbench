@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { type Agent, type Doc, type Health, type LlmSetting, type Run, type UploadRefusal, UploadRefused, api } from "../api";
+import { type Agent, type Doc, type Health, type LlmSetting, type ModelMap, type Run, type UploadRefusal, UploadRefused, api } from "../api";
+import { MapConfirm } from "../MapConfirm";
 import { useLive } from "../hooks";
 import type { Progress } from "../status";
 
@@ -36,6 +37,8 @@ export function Setup({
   agents,
   runs,
   progress,
+  map,
+  onMapChanged,
   onUploaded,
 }: {
   health: Health | null;
@@ -44,6 +47,8 @@ export function Setup({
   agents: Agent[];
   runs: Run[];
   progress: Progress;
+  map: ModelMap | null;
+  onMapChanged: () => void;
   onUploaded: (id: string) => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -60,7 +65,14 @@ export function Setup({
     setNote(`Uploading ${file.name}`);
     try {
       const res = await api.upload(file);
-      setNote(res.created ? `${file.name} added. It is being read, checked and priced; the ticks fill in as each step finishes.` : `${file.name} was already loaded.`);
+      const status = (res as { map_status?: string }).map_status;
+      setNote(
+        !res.created
+          ? `${file.name} was already loaded.`
+          : status === "proposed"
+            ? `${file.name} added and read. One reading is a close call: confirm it in step 2 and the agents start.`
+            : `${file.name} added. It is being read, checked and priced; the ticks fill in as each step finishes.`,
+      );
       if (res.document?.id) onUploaded(res.document.id);
     } catch (e) {
       if (e instanceof UploadRefused) {
@@ -117,8 +129,8 @@ export function Setup({
         </div>
 
         <div className="step">
-          <h2><span className="step-no">2</span> Let the agents work</h2>
-          <p>Four steps run by themselves: the model is read, checked for errors, the rivals are modelled from history, then every price is tested.{workbook ? ` Now: ${progress.status.toLowerCase()}.` : ""}</p>
+          <h2><span className="step-no">2</span> {map?.status === "proposed" ? "Confirm how we read your model" : "Let the agents work"}</h2>
+          <p>The app first reads which cells play which role (tariff, equity IRR and the rest); that reading is shown below with its evidence{map?.status === "proposed" ? ", and it needs your confirmation before anything runs" : ""}. Then four steps run by themselves: the model is read, checked for errors, the rivals are modelled from history, then every price is tested.{workbook ? ` Now: ${progress.status.toLowerCase()}.` : ""}</p>
           <ol className="ticks">
             {progress.steps.map((s) => (
               <li key={s.key} className={`tick tick-${s.state}`} title={s.detail}>{MARK[s.state]} {s.title}</li>
@@ -133,6 +145,13 @@ export function Setup({
           <p className="levers"><a className="button" href="#/brief">Open the Bid Brief</a></p>
         </div>
       </section>
+
+      {workbook && map && (
+        <section>
+          <h2>How we read {workbook.filename}</h2>
+          <MapConfirm docId={workbook.id} map={map} onChanged={onMapChanged} />
+        </section>
+      )}
 
       <LiveAi health={health} />
       {refusal && (
@@ -217,7 +236,7 @@ function LiveAi({ health }: { health: Health | null }) {
         </>
       ) : (
         <>
-          <p>Everything works without it. To turn it on, paste your own Anthropic key{s?.unlockable ? ", or the passphrase that came with the submission note" : ""}. It is checked once, then kept only in this app’s local database, never in the repo.</p>
+          <p>Everything works without it. To turn it on, paste your own Anthropic key{s?.unlockable ? ", or a demo passphrase if you were given one" : ""}. It is checked once, then kept only in this app’s local database, never in the repo.</p>
           <form
             className="levers"
             onSubmit={(e) => {

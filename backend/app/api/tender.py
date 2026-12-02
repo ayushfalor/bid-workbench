@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 from sqlalchemy import select
 
 from ..agents import tender_path
 from ..core.tender_extract import unusual_clauses
 from ..core.tender_plain import explain, plain_summary
 from ..db import SessionLocal
-from ..facts import as_dict, latest_fact_rows
+from ..facts import as_dict, latest_fact_rows, set_confirmed
 from ..models import Document
 from .deps import latest_tender_facts
 
@@ -47,3 +48,16 @@ def facts():
     """Every fact of the latest Reader run as rows: field, value, clause, page, quote, verified, which run."""
     rows = [as_dict(r) for r in latest_fact_rows()]
     return {"facts": rows, "count": len(rows), "runs": sorted({r["run_id"] for r in rows})}
+
+
+class FactConfirmIn(BaseModel):
+    confirmed: bool = True
+
+
+@router.post("/facts/{fact_id}/confirm")
+def confirm_fact(fact_id: int, body: FactConfirmIn):
+    """A person signs a fact off (or takes it back). Numbers never change; only the sign-off does."""
+    row = set_confirmed(fact_id, body.confirmed)
+    if row is None:
+        raise HTTPException(404, "Fact not found")
+    return as_dict(row)

@@ -1,4 +1,4 @@
-"""Load the three sample files on first start, so reviewers land on a ready workspace."""
+"""Load the three sample files on first start, so a first visit lands on a ready workspace."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from .config import get_settings
 from .db import SessionLocal
 from .facts import backfill_from_runs
 from .files import ALLOWED, detect_kind, detect_technology, document_path, materialize, sha256
+from .maps import propose_and_save, queue_agents
 from .models import Document, Run
 from .storage import extension, get_store
 
@@ -20,7 +21,11 @@ log = logging.getLogger(__name__)
 def add_document(
     filename: str, content: bytes, enqueue_reader: bool = True, sample: bool = False
 ) -> tuple[Document, bool, Run | None]:
-    """Store a file (deduplicated by hash). Returns (document, created, reader_run)."""
+    """Store a file (deduplicated by hash). Returns (document, created, reader_run).
+
+    A bid model also gets its map (D-016). The Auditor and the Engine are queued only when the map
+    is confirmed, by the rules or by a person; a proposed map waits on the Setup screen.
+    """
     digest = sha256(content)
     with SessionLocal() as s:
         ext = extension(filename)
@@ -43,12 +48,14 @@ def add_document(
         if enqueue_reader:
             run = Run(kind="reader", document_id=doc.id, params={})
             s.add(run)
-            # A bid model gets audited and priced by itself; the worker runs jobs in the order queued.
-            if kind == "workbook":
-                s.add(Run(kind="auditor", document_id=doc.id, params={}))
-                s.add(Run(kind="engine", document_id=doc.id, params={}))
         s.commit()
-        return doc, True, run
+        doc_id = doc.id
+    if kind == "workbook":
+        m = propose_and_save(doc_id, materialize(digest, ext))
+        if enqueue_reader and m.status == "confirmed":
+            queue_agents(doc_id)  # audited and priced by itself; the worker runs jobs in the order queued
+    with SessionLocal() as s:
+        return s.get(Document, doc_id), True, run
 
 
 def seed_samples() -> int:

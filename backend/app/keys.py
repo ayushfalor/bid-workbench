@@ -1,7 +1,7 @@
 """Where the Anthropic key comes from: the environment first, else the one saved from the Setup screen.
 
-Reviewers run with no .env. The Setup screen lets them paste a key of their own, or the passphrase
-from the submission note, which unlocks the demo key inside deploy/env.enc right in the container.
+Most people run with no .env. The Setup screen lets them paste a key of their own, or a demo
+passphrase if they were given one, which unlocks the key inside deploy/env.enc right in the container.
 The key is kept in the local database, which publishes no port, and is never written to the repo.
 The worker reads the same row, so a tender uploaded after the key is saved gets the model pass too.
 """

@@ -12,7 +12,7 @@ import pytest
 
 pytestmark = pytest.mark.phase(6)
 
-REPO = "ayushfalor/percolatte-bid"
+REPO = "ayushfalor/bid-workbench"
 SECTIONS = {
     # heading: (minimum words, phrases that must appear)
     "## What we built and why, what we left out, where it breaks": (150, ["Where it breaks", "left out"]),

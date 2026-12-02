@@ -1,10 +1,25 @@
 # Bid Workbench
 
-![ci](https://github.com/ayushfalor/percolatte-bid/actions/workflows/ci.yml/badge.svg)
+![ci](https://github.com/ayushfalor/bid-workbench/actions/workflows/ci.yml/badge.svg)
 
 An agentic workbench for a solar developer's bid team, built on SECI's 700 MW C&I-1 tender
 (RfS SECI/C&P/IPP/15/0009/26-27). It reads the bid model, the tender and auction history,
 finds what is wrong, and prices the bid: win odds and profit at every tariff.
+
+Built in one 24-hour sprint, then hardened over the following week. Free to use under the MIT
+licence. The tender is SECI's public RfS; the bid model and the auction history are mock files
+with planted errors, so the numbers are illustrative, not anyone's real bid.
+
+## What it looks like
+
+| | |
+|---|---|
+| **Bid Brief**: the three numbers, the bridge from the model as uploaded to the corrected price, and how often the model clears the hurdle once its inputs are allowed to stray | ![Bid Brief](docs/screenshots/bid-brief.png) |
+| **War Room**: win chance against return at every price, the band of returns, and any input re-priced on a copy | ![War Room](docs/screenshots/war-room.png) |
+| **Live Auction**: type in what the portal shows and get hold, cut to a price, or walk away | ![Live Auction](docs/screenshots/live-auction.png) |
+| **Setup**: how the model was read, cell by cell, with the evidence, confirmable | ![Setup](docs/screenshots/setup-model-map.png) |
+| **Tender**: the RfS in plain words, every number with its clause, the clauses a normal tender does not have | ![Tender](docs/screenshots/tender.png) |
+| **A file that is not a bid model** is refused with what is missing and a template to download | ![Refused upload](docs/screenshots/upload-refused.png) |
 
 ## Run it
 
@@ -18,8 +33,8 @@ terminal: `docker compose version` prints a version number.
 Ubuntu terminal if you have one; Linux: any shell):
 
 ```bash
-git clone https://github.com/ayushfalor/percolatte-bid.git
-cd percolatte-bid
+git clone https://github.com/ayushfalor/bid-workbench.git
+cd bid-workbench
 docker compose up --build
 ```
 
@@ -46,11 +61,9 @@ Priced) fill in; it takes one to three minutes.
    with the model?"
 
 **Live AI is optional.** Everything above works with no key. To turn it on, go to Setup, the "Live AI"
-box, and paste either your own Anthropic key or the passphrase from the submission note. The
-passphrase unlocks the demo key that ships encrypted in `deploy/env.enc`; the key is checked once and
-kept only in the app's local database, which publishes no port. No terminal step. (The old way still
-works: `make env PHRASE=<phrase>` writes `.env`, or `cp .env.example .env` and set
-`ANTHROPIC_API_KEY`.) The plain key is never in the repo; `.env` is ignored.
+box, and paste your own Anthropic key. It is checked once and kept only in the app's local database,
+which publishes no port. No terminal step. (Or `cp .env.example .env` and set `ANTHROPIC_API_KEY`.)
+No key is ever in the repo; `.env` is ignored.
 
 **Stop and reset.** `Ctrl+C` in that terminal stops it; `docker compose down` from another terminal
 does the same. `docker compose down -v` also wipes the database, so the next start is a fresh one.
@@ -89,6 +102,9 @@ we have met.
 |---|---|
 | `POST /api/documents` | upload a file (deduplicated by hash), queues the Reader |
 | `GET /api/template`, `GET /api/template/requirements` | the sample model as a template to download; what a model must contain |
+| `GET /api/workbooks/{id}/map`, `POST …/map/confirm`, `POST …/map/propose` | how the app read the model: cells, evidence, scores, runners-up; confirm or override; read again |
+| `GET /api/tender/facts`, `POST /api/tender/facts/{id}/confirm` | every tender fact as a row, and a person's sign-off on one |
+| `GET/POST /api/workbooks/{id}/risk` | the hurdle probability and IRR band at every price with default or your own input ranges; the risk-aware walk-away |
 | `GET /api/workbooks/{id}/structure` | sheets, named ranges, labelled inputs, unused numbers, legacy sheets |
 | `GET /api/workbooks/{id}/parity` | recomputes every formula and compares with the values Excel saved |
 | `POST /api/workbooks/{id}/evaluate` | recalculate with overrides, e.g. `{"overrides": {"Tariff": 2.5}, "outputs": ["Returns!C8"]}` |
@@ -131,7 +147,29 @@ unique file, D-014) on a Docker volume shared by the API and the worker; one mod
 so moving it to S3 is a one-module change. `scripts/backup-db.sh` writes the dump and a tar of the store
 side by side.
 
-**Screens, in the order a new user meets them.** *Setup*: load files, watch four ticks, turn on live AI.
+**How a model is read (D-016).** Any layout works, but the app has to know which cells are the
+tariff, the equity IRR, the DSCR and the inputs. On upload it extracts a *map*: for each of twenty
+roles the cell it found, the evidence (label, defined name, formula shape, value range, whether
+anything reads it), a score from fixed weights, and the runners-up. With a key, a model proposes
+cells too, from the labels and formulas only; every proposal goes through the same verifier and a
+model's word alone never confirms a role. Every pick is then tested in the model's own arithmetic: the cell is moved 1% and equity IRR
+must move the way the role demands (the tariff lifts it, capex lowers it, a hurdle leaves it alone), which
+adds or removes confidence and is written into the evidence. When every required role is sure the map is
+confirmed by the rules and the agents run; a close call stops the pipeline and Setup asks a person to confirm or
+override, and that pick is final. Maps are rows in `model_maps`, found again by file hash. The
+Auditor, the Engine and the Copilot's what-ifs read the map; they do not match labels at run time. One line
+under the header says how well the model was read: roles sure, picks confirmed by a person, drivers the map
+does not name, formulas that recalculate as Excel saved them.
+
+**The inputs are uncertain too (D-020).** Every input the map is sure about carries a range (A-29, editable on
+the War Room); its effect on equity IRR is measured in the model's own arithmetic and a first-order surface,
+checked against exact recalculation at the corners, turns a draw of inputs into a return at every price. The
+Brief's Risk card says how often the model clears the hurdle at the entry bid and gives the lowest price that
+clears it with 80% confidence (A-30) beside the board's walk-away; the War Room draws the band. An input the
+reading is not sure about is held at the model's number and named, which is how the quality of the reading
+shapes the accuracy of the answer.
+
+**Screens, in the order a new user meets them.** *Setup*: load files, confirm how the model was read, watch four ticks, turn on live AI.
 *Bid Brief*: the three numbers and why. *War Room*: win chance against return at every price; change any
 input and price it. *Live Auction*: on the day, type in what the portal shows (our price, rank, the lowest
 price, the clock, any rival you can place) and get hold, cut to a price, or walk away. *Audit*, *Tender*
@@ -178,7 +216,7 @@ All optional, set in `.env` (see `.env.example`).
 
 ## Deploy it (optional)
 
-Not needed to evaluate the app; it runs on your machine. If you ever want it on a server, one small VM with Docker is enough. Clone the repo to `/opt/bid-workbench`, put `POSTGRES_PASSWORD`
+Not needed to try the app; it runs on your machine. If you ever want it on a server, one small VM with Docker is enough. Clone the repo to `/opt/bid-workbench`, put `POSTGRES_PASSWORD`
 and optionally `DOMAIN` and `ANTHROPIC_API_KEY` in its `.env`, then:
 
 ```bash
@@ -219,7 +257,7 @@ agents do the work: the Reader turns files into cited facts, the Auditor finds w
 the model and prices each problem in paise with a fix that never edits the file, the Rival model
 turns the history into frozen beliefs about the field, the Engine plays the auction five thousand
 times at every price under the RfS's own rules, and the Copilot answers what-ifs with numbers it
-can trace to a tool. Everything deterministic runs with no API key, which is how a reviewer runs it.
+can trace to a tool. Everything deterministic runs with no API key, which is how most people will run it.
 
 **Why this way.** The dangerous errors in a reverse auction are the ones that make you look
 cheaper, because those are the bids that win, so the Auditor comes before the auction. Every
@@ -240,8 +278,8 @@ seen, and they run on every push.
 | **Reading scanned PDFs** | This tender has a proper text layer, and OCR would add a heavy dependency for a case we did not have. | A scanned tender will be read as empty pages and say so. |
 | **A database migration tool** | There are five small tables, created automatically on start, and the one schema change so far (files out of the rows) migrates itself on start. A migration framework would be more machinery than the problem needs. | If the table layout changes again, `make reset` rebuilds the database. |
 | **A live feed from the auction portal** | SECI's portal has no data feed; it shows each bidder its own price, its rank, the lowest price and the clock. So the Live Auction screen takes those by typing, which is how a bid manager reads them off the portal anyway. | During the auction one person types the board as it moves; the advice updates within a second. |
-| **A hosted version** | It is built to run on your own machine, which is how it is evaluated. The server setup is included and tested for shape, but nothing is deployed. | Run it locally; the optional deploy steps are there if you ever want them. |
-| **A model writing the answers** when there is no key | Reviewers run without a key, so the Copilot understands what-ifs and the common questions by rule. With a key it uses a model only for questions the rules cannot answer, and still checks every number. | Without a key the Copilot is precise but literal; with one it is more conversational, never less honest. |
+| **A hosted version** | It is built to run on your own machine. The server setup is included and tested for shape, but nothing is deployed. | Run it locally; the optional deploy steps are there if you ever want them. |
+| **A model writing the answers** when there is no key | Most people run without a key, so the Copilot understands what-ifs and the common questions by rule. With a key it uses a model only for questions the rules cannot answer, and still checks every number. | Without a key the Copilot is precise but literal; with one it is more conversational, never less honest. |
 
 Where it breaks:
 - Large models. A workbook of about 9,000 formulas takes around 25 s to load and 4.7 s per recalculation; the Auditor prices each fix with a goal seek, so an audit of that size can run for minutes. Not yet optimised.
@@ -273,7 +311,7 @@ repo's own measurements unless the line says otherwise.
 
 ## LLM cost
 
-In offline mode, which is the default and the mode reviewers run, the cost is zero: no call leaves
+In offline mode, which is the default, the cost is zero: no call leaves
 the machine. The Auditor, Rival model and Engine never call a model at all; their numbers come from the
 formula engine, the rules module and the history. The Copilot understands what-ifs and the common
 questions by rule with templated wording. With a key it also hands questions the rules cannot answer to

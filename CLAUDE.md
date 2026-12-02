@@ -3,9 +3,9 @@
 ## What this is
 An agentic workbench for a solar developer's bid team on SECI's 700 MW C&I-1 tender. It reads the
 bid model (Excel), the tender (PDF) and auction history, finds what is wrong, and prices the bid:
-win chance and profit at every tariff. Graded on: robust Excel ingestion (they test an unseen
-workbook), depth and correctness of the Excel agent, tender context carried into the auction
-simulation, and a UI a non-technical bid manager can trust. They will run their own evals.
+win chance and profit at every tariff. What matters: robust Excel ingestion (any workbook, not a
+template), depth and correctness of the Excel agent, tender context carried into the auction
+simulation, and a UI a non-technical bid manager can trust. Users run their own files and evals.
 
 ## Read first
 - `docs/solution/SOLUTION.md`: the design. Change it before changing the design in code.
@@ -23,13 +23,13 @@ simulation, and a UI a non-technical bid manager can trust. They will run their 
 
 ## Rules
 1. Evals first. Confirm or write the failing eval before the code. Never weaken a test to pass it.
-2. Never hardcode cell addresses or sheet names in product code. Tests may use the sample's cells.
+2. Never hardcode cell addresses or sheet names in product code. Agents read cells from the model map (D-016). Tests may use the sample's cells.
 3. Numbers shown to users come from code (formula engine, rules, simulation), never from LLM text.
 4. Never modify an uploaded file. Fixes and what-ifs are overrides.
 5. Finished runs are write-once. A rival snapshot never changes; new beliefs mean a new run.
 6. Every rule of the auction goes through `backend/app/core/auction_rules.py`.
 7. Offline mode must keep working (no API key): cache LLM outputs by file hash.
-8. Five tables: `documents`, `runs`, `scenarios`, `settings` (D-012), `tender_facts` (D-015). Agent outputs go in JSONB. Files live in the file store (D-014), never in a row. A new table needs a decision log entry.
+8. Six tables: `documents`, `runs`, `scenarios`, `settings` (D-012), `tender_facts` (D-015), `model_maps` (D-016). Agent outputs go in JSONB. Files live in the file store (D-014), never in a row. A new table needs a decision log entry.
 9. Fixed seeds for anything random. Same inputs, same outputs.
 10. Pin dependencies; after editing `backend/requirements.txt`, run `make lock`.
 11. Do not say a step is done until `make test` passes; a phase is not done until `make eval` passes
@@ -52,7 +52,7 @@ Performance
 
 ## Writing style for docs
 Plain English, short sentences, no em dashes. Explain like the reader is smart but new to the domain.
-Reviewer Q&A uses `**Q:**` and `**A:**`, answers in plain semi-technical English.
+Q&A sections use `**Q:**` and `**A:**`, answers in plain semi-technical English.
 
 ## Do not
 - Commit `.env`, keys, or anything from `notes/`.

@@ -30,16 +30,16 @@ An eval is an automatic check that the app gives the right answer. We run them o
 - **The tender's own examples.** The RfS includes worked examples of who wins. Our auction rules must
   reproduce them exactly.
 - **A workbook we have never seen.** We generate a wind model with a different layout, no named
-  ranges and no saved values, and work out the right answers separately in plain Python. Reviewers
+  ranges and no saved values, and work out the right answers separately in plain Python. Readers
   will test an unseen workbook; we do it first.
 - **Proof from the tender.** For 24 key facts we store the value, the page and an exact quote; the
   check confirms the quote really is on that page.
 - **From the outside.** Some evals start the whole app in Docker and call it over HTTP, the way a
-  reviewer or their eval suite would.
+  user or their eval suite would.
 - **Phase gates.** Each phase has its own evals, written before the code. Until the phase is done
   they are allowed to fail; once we close the phase they must always pass.
 - **Docs check.** A phase is not done until its doc explains what we built and answers at least six
-  questions a reviewer might ask.
+  questions a reader might ask.
 
 ## How a phase works
 

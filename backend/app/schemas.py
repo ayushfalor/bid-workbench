@@ -48,6 +48,7 @@ class UploadOut(BaseModel):
     document: DocumentOut
     created: bool
     reader_run_id: uuid.UUID | None
+    map_status: str | None = None  # confirmed | proposed, for a bid model (D-016); the Setup screen reads it
 
 
 class ScenarioIn(BaseModel):
@@ -145,7 +146,7 @@ class BriefOut(BaseModel):
 
 
 class LlmSettingIn(BaseModel):
-    secret: str = Field(description="An Anthropic key, or the passphrase from the submission note")
+    secret: str = Field(description="An Anthropic key, or a demo passphrase if you were given one")
 
 
 class LlmSettingOut(BaseModel):
@@ -188,3 +189,24 @@ class LiveOut(BaseModel):
     pace: list[dict[str, Any]]
     caveats: list[str]
     snapshot_id: str
+
+
+class MapConfirmIn(BaseModel):
+    overrides: dict[str, str] = Field(
+        default_factory=dict,
+        description="role -> cell a person chose, e.g. {'tariff': 'Inputs!C12'}; empty confirms as proposed",
+    )
+
+
+class MapOut(BaseModel):
+    document_id: uuid.UUID
+    sha256: str
+    rules_version: int
+    status: str  # confirmed | proposed | refused
+    confirmed_by: str | None
+    threshold: float
+    roles: list[dict[str, Any]]
+    missing_required: list[str]
+    queued: list[str] = Field(default_factory=list)  # run ids queued by a confirmation
+    probe: dict[str, Any] | None = None  # what moving the inputs did to equity IRR
+    quality: dict[str, Any] = Field(default_factory=dict)  # roles sure, drivers unnamed, formulas matched

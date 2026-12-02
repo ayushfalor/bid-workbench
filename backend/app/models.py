@@ -10,6 +10,8 @@ settings   one row per app-level setting; today only the Anthropic key saved
            from the Setup screen (D-012)
 tender_facts  one row per fact per Reader run on a tender: field, value, clause,
            page, quote, verified, source (D-015); the run's JSON stays as the log
+model_maps how a bid model is read: one row per extraction or confirmation, with
+           every role's cell, evidence, confidence and alternatives (D-016)
 """
 
 from __future__ import annotations
@@ -104,4 +106,25 @@ class TenderFactRow(Base):
     source: Mapped[str] = mapped_column(String(16), default="rule")  # rule | llm | cache
     unusual: Mapped[bool] = mapped_column(Boolean, default=False)  # a clause a vanilla tender does not have
     meaning: Mapped[dict | None] = mapped_column(JSONB, nullable=True)  # what an unusual clause means for the bid
+    confirmed: Mapped[bool] = mapped_column(Boolean, default=False)  # a person signed this fact off (D-017)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ModelMapRow(Base):
+    __tablename__ = "model_maps"
+    __table_args__ = (Index("ix_model_maps_document_id_id", "document_id", "id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("documents.id", ondelete="CASCADE"), index=True
+    )
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    rules_version: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16))  # confirmed | proposed | refused
+    confirmed_by: Mapped[str | None] = mapped_column(String(16), nullable=True)  # rules | user
+    source: Mapped[str] = mapped_column(String(16), default="rules")  # rules | rules+llm | user
+    roles: Mapped[list] = mapped_column(JSONB, default=list)  # [{role, cell, confidence, evidence, alternatives, ...}]
+    missing_required: Mapped[list] = mapped_column(JSONB, default=list)
+    probe: Mapped[dict | None] = mapped_column(JSONB, nullable=True)  # what moving the inputs did to equity IRR (D-018)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

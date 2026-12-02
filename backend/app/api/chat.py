@@ -18,6 +18,7 @@ from ..core.contracts import Finding, Fix
 from ..core.simulate import replay
 from ..db import SessionLocal
 from ..files import document_path
+from ..maps import confident_cells
 from ..models import Run, Scenario
 from ..schemas import BriefOut, ChatIn, ChatOut
 from .deps import latest_failure, latest_run, latest_snapshot, latest_tender_facts, workbook_document
@@ -36,7 +37,7 @@ def chat(body: ChatIn):
         (latest_run("auditor", doc.id) or {}).get("result"),
         latest_tender_facts(),
     )
-    reply = copilot.answer(body.message, path, stored)
+    reply = copilot.answer(body.message, path, stored, confident_cells(doc.id, path))
 
     scenario_id = run_id = None
     with SessionLocal() as s:

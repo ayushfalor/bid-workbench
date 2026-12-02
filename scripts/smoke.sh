@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Outside-in smoke test: the same few checks a reviewer would do by hand.
+# Outside-in smoke test: the same few checks a new user would do by hand.
 set -euo pipefail
 # Pick up custom ports from .env if you made one
 if [ -f .env ]; then set -a; . ./.env; set +a; fi

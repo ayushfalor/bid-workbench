@@ -9,7 +9,7 @@ frontend/dist/
 .DS_Store
 notes/
 
-# Kept local, not shipped to reviewers: the phase loop and the prompts that drive it.
+# Kept local, not published: the phase loop and the prompts that drive it.
 # status.json stays tracked, because the eval gate reads it.
 .claude/
 docs/phases/PLAN.md
