@@ -82,14 +82,6 @@ the deployed-app check. Nothing secret is in the repo; `.env` is ignored.
 
 ## Backups and restore
 
-The database holds names, hashes, runs and facts; the uploaded files live in the `files` volume
-(`/data/files` inside the api and worker containers, D-014). `scripts/backup-db.sh <dir>` writes both:
-`bidbench-<stamp>.sql.gz` and `bidbench-files-<stamp>.tar.gz`. Restore the dump with
-`scripts/restore-db.sh`, then the files with
-`docker compose exec -T api tar -xz -C /data/files < <dir>/bidbench-files-<stamp>.tar.gz`.
-A database restored without its files still starts: the samples are re-seeded into the store, and any
-other document says "not in the file store; upload the file again" until it is.
-
 The `backup` service in the production file runs `scripts/backup-db.sh /backups` every 24 hours
 and keeps 14 days of `bidbench-<timestamp>.sql.gz` in the `backups` volume. To copy a dump out:
 `docker compose cp backup:/backups ./backups`. To take one by hand from the host:

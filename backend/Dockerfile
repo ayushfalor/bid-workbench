@@ -27,7 +27,7 @@ COPY scripts ./scripts
 COPY deploy ./deploy
 COPY .github ./.github
 
-RUN useradd --create-home --uid 10001 app && mkdir -p /tmp/bidbench /data/files && chown -R app /app /tmp/bidbench /data/files
+RUN useradd --create-home --uid 10001 app && mkdir -p /tmp/bidbench && chown -R app /app /tmp/bidbench
 USER app
 
 EXPOSE 8000

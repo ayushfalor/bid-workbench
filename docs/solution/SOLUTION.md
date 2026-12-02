@@ -30,7 +30,7 @@ browser -> web (nginx + React) -> api (FastAPI) -> db (Postgres 16)
                                   worker (agents) ---+  polls the runs table
 ```
 
-- **Five tables, and a file store.** `settings` (the key pasted on the Setup screen, D-012), `tender_facts` (one row per fact per Reader run, D-015), `documents` (name, hash, size and the path in the content-addressed file store on a shared volume, D-014; the bytes are not in the row), `runs` (every agent run: queue, progress,
+- **Three working tables plus `settings`** (the key pasted on the Setup screen, D-012). `documents` (files, bytes in the row), `runs` (every agent run: queue, progress,
   audit log; write-once), `scenarios` (named what-ifs). Agent outputs are JSONB.
 - **Async.** The API queues a run; the worker claims it with `FOR UPDATE SKIP LOCKED`, reports
   progress and stores the result. Scale with `--scale worker=3`.

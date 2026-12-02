@@ -17,8 +17,8 @@ from ..core.brief import bridge_steps, must_dos
 from ..core.contracts import Finding, Fix
 from ..core.simulate import replay
 from ..db import SessionLocal
-from ..files import document_path
-from ..models import Run, Scenario
+from ..files import materialize
+from ..models import Document, Run, Scenario
 from ..schemas import BriefOut, ChatIn, ChatOut
 from .deps import latest_failure, latest_run, latest_snapshot, latest_tender_facts, workbook_document
 
@@ -26,11 +26,16 @@ router = APIRouter(prefix="/api", tags=["copilot"])
 TOP_DRIVERS = 3
 
 
+def _path(doc: Document) -> str:
+    ext = "." + doc.filename.rsplit(".", 1)[-1].lower()
+    return materialize(doc.sha256, ext, doc.content)
+
+
 @router.post("/chat", response_model=ChatOut)
 def chat(body: ChatIn):
     """Ask a question or a what-if. A what-if becomes a scenario and an engine rerun."""
     doc = workbook_document(body.document_id)
-    path = document_path(doc)
+    path = _path(doc)
     stored = copilot.Stored(
         (latest_run("engine", doc.id) or {}).get("result"),
         (latest_run("auditor", doc.id) or {}).get("result"),

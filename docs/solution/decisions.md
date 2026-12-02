@@ -80,22 +80,3 @@ field is cutting below anything in its record; then every draw is bent instead (
 capped at its bid) and the screen says so. The snapshot is never written; the same board gives the
 same answer. Gave up: a live feed from the portal (it has none) and a Bayesian update of the
 profiles themselves, which would have made the Rivals screen disagree with the Live screen.
-
-**D-014 Uploaded files live in a content-addressed file store, not in the database row.**
-Why: the bytes were in `documents.content` so the api and worker containers needed no shared disk.
-That is the wrong trade past a laptop: dumps carry every PDF, a listing can drag binaries along, and
-nothing streams. Now a file is written once under its SHA-256 (`files/ab/abcd....xlsx`) on a named
-volume mounted into both containers; the row keeps name, hash, size and that path. One module
-(`app/storage.py`) knows the layout, so moving to S3 or MinIO changes that module and nothing
-else. An older database migrates itself on start: bytes copied out, path written, column dropped.
-The backup script tars the store next to the dump. Gave up: the single-file backup; a reviewer now
-restores a dump and a tar, both written by the same script.
-
-**D-015 Tender facts are rows in `tender_facts`, written by the worker when a Reader run finishes.**
-Why: facts lived only inside the Reader run's JSON result, so "what did we find for EMD" meant
-digging through a blob, and nothing could be indexed, joined or compared across runs. Now each
-fact is a row: field, value, unit, clause, page, quote, verified, source, the run that found it,
-and for the unusual clauses a flag and the meaning. The JSON stays as the audit log of that run;
-the table is the queryable store. A new run adds rows, never edits. The API reads the table first
-and falls back to the JSON (older databases are backfilled on start) and then to reading the file.
-Gave up: the four-table rule, knowingly; this is the second table that earned its place.

@@ -11,8 +11,7 @@ from ..core.contracts import RivalProfile, RivalSnapshot
 from ..core.excel_engine import WorkbookEngine, get_engine
 from ..core.tender_extract import extract_facts
 from ..db import SessionLocal
-from ..facts import as_dict, latest_fact_rows
-from ..files import document_path
+from ..files import materialize
 from ..models import Document, Run
 
 
@@ -21,6 +20,7 @@ def load_document(document_id: uuid.UUID) -> Document:
         doc = s.get(Document, document_id)
         if doc is None:
             raise HTTPException(404, f"Document {document_id} not found")
+        _ = doc.content  # load the deferred column while the session is open
         return doc
 
 
@@ -28,7 +28,8 @@ def workbook_engine(document_id: uuid.UUID) -> WorkbookEngine:
     doc = load_document(document_id)
     if doc.kind not in ("workbook", "history"):
         raise HTTPException(400, f"Document {document_id} is a {doc.kind}, not a workbook")
-    return get_engine(document_path(doc))
+    ext = "." + doc.filename.rsplit(".", 1)[-1].lower()
+    return get_engine(materialize(doc.sha256, ext, doc.content))
 
 
 def latest_run(kind: str, document_id: uuid.UUID | None = None, base_only: bool = True) -> dict | None:
@@ -54,15 +55,12 @@ _facts_by_hash: dict[str, list[dict]] = {}
 
 
 def latest_tender_facts() -> list[dict]:
-    """Facts of the most recent finished Reader run on the tender, from the tender_facts table (D-015).
+    """Facts from the most recent finished Reader run on a tender document.
 
-    A database from before the table has them in the run's JSON; a tender whose Reader has not
-    finished is read from the file itself: the rule pass needs no key and takes about a second,
-    and the result is kept per file hash so polling screens do not reopen the PDF.
+    When that run predates extraction, or has not finished, the facts are read from the tender
+    file itself: the rule pass needs no key and takes about a second, and the result is kept per
+    file hash so polling screens do not reopen the PDF.
     """
-    rows = [as_dict(r) for r in latest_fact_rows() if not r.unusual]
-    if rows:
-        return rows
     with SessionLocal() as session:
         tender = session.scalars(select(Document).where(Document.kind == "tender").limit(1)).first()
         if tender is None:
@@ -77,7 +75,9 @@ def latest_tender_facts() -> list[dict]:
         if facts:
             return facts
         if tender.sha256 not in _facts_by_hash:
-            _facts_by_hash[tender.sha256] = [asdict(f) for f in extract_facts(document_path(tender))]
+            ext = "." + tender.filename.rsplit(".", 1)[-1].lower()
+            path = materialize(tender.sha256, ext, tender.content)
+            _facts_by_hash[tender.sha256] = [asdict(f) for f in extract_facts(path)]
         return _facts_by_hash[tender.sha256]
 
 
@@ -92,6 +92,7 @@ def workbook_document(document_id: uuid.UUID | None) -> Document:
         doc = s.scalars(select(Document).where(Document.kind == "workbook").order_by(Document.created_at)).first()
         if doc is None:
             raise HTTPException(404, "No bid model uploaded yet")
+        _ = doc.content
         return doc
 
 
