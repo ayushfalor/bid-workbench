@@ -3,7 +3,7 @@
 Two ways to get a fact, both ending in the same check:
 
   rule   a pattern over the page text, anchored on the RfS's own wording. Deterministic, needs
-         no key, and is what a reviewer without a key runs. Every value is parsed out of the
+         no key, and is what a user without a key runs. Every value is parsed out of the
          matched text, the page is the page it was found on, and the clause is the numbered
          heading that precedes it.
   llm    one structured pass over the pages when an API key is present. Cached by file hash in

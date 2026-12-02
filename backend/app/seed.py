@@ -1,4 +1,4 @@
-"""Load the three sample files on first start, so reviewers land on a ready workspace."""
+"""Load the three sample files on first start, so a first visit lands on a ready workspace."""
 
 from __future__ import annotations
 

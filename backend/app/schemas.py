@@ -146,7 +146,7 @@ class BriefOut(BaseModel):
 
 
 class LlmSettingIn(BaseModel):
-    secret: str = Field(description="An Anthropic key, or the passphrase from the submission note")
+    secret: str = Field(description="An Anthropic key, or a demo passphrase if you were given one")
 
 
 class LlmSettingOut(BaseModel):

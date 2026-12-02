@@ -287,7 +287,7 @@ def test_findings_endpoint(api_client):
     assert all(f["title"] and f["evidence"] for f in body["findings"])
 
 
-# ---------- Phase 1b: shapes the reviewer found outside this repo ----------
+# ---------- Phase 1b: shapes found in other people's workbooks ----------
 
 
 def test_whole_column_lookup_keeps_its_sheet_alive(whole_column_workbook):

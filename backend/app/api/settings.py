@@ -23,10 +23,10 @@ def llm_setting():
 
 @router.post("/llm", response_model=LlmSettingOut)
 def set_llm(body: LlmSettingIn):
-    """Paste an Anthropic key or the passphrase from the submission note. Checked before it is saved."""
+    """Paste an Anthropic key, or a demo passphrase if you were given one. Checked before it is saved."""
     secret = body.secret.strip()
     if not secret:
-        raise HTTPException(400, "Paste the passphrase from the submission note, or an Anthropic key.")
+        raise HTTPException(400, "Paste an Anthropic key, or the demo passphrase if you were given one.")
     if keys.looks_like_key(secret):
         key = secret
     else:

@@ -21,7 +21,7 @@ Why: the user's rule that rival output never changes once computed, and fair com
 switch selects a snapshot instead of editing one. Gave up: a free-form "aggressiveness" slider.
 
 **D-005 Offline mode replays cached LLM outputs, keyed by file hash.**
-Why: reviewers may run without an API key. Gave up: nothing for the sample files; new PDFs need a key.
+Why: most people run without an API key. Gave up: nothing for the sample files; new PDFs need a key.
 
 **D-006 Monte Carlo in two modes: fast ladder first, tick-by-tick replay second.**
 Why: the ladder needs thousands of auctions per price; the war room needs a believable minute-by-
@@ -36,7 +36,7 @@ Why: tests of unfinished phases are expected failures; closing a phase makes its
 CI forever after. Gave up: nothing; it is a single number in a file.
 
 **D-009 Docs in the repo; raw notes private.**
-Why: reviewers see distilled, checked documents. Raw call notes and AI chat exports go in `notes/`
+Why: readers see distilled, checked documents. Raw call notes and AI chat exports go in `notes/`
 (git-ignored).
 
 **D-010 Fixes apply as formula patches on a temporary copy, not only as value overrides.**
@@ -63,12 +63,12 @@ Gave up: a single number that includes the ALMM upside; the bridge on the Bid Br
 own step.
 
 **D-012 A fourth table, `settings`, for the key pasted on the Setup screen.**
-Why: reviewers run with no `.env` and no terminal habit. The Setup screen takes a key, or the
+Why: most people run with no `.env` and no terminal habit. The Setup screen takes a key, or the
 passphrase that unlocks the demo key shipped encrypted in `deploy/env.enc`, checks it with one
 tiny call, and keeps it in `settings`. Both the API and the worker read that row (the environment
 still wins when set), so a tender uploaded later gets its model pass too. The row is a setting,
 not an agent result, so write-once runs are untouched. Gave up: keeping the schema at three tables;
-an environment-only key, which needed a terminal step evaluators kept tripping on.
+an environment-only key, which needed a terminal step people kept tripping on.
 
 **D-013 The live auction conditions the frozen rival draws by rejection, never by editing them.**
 Why: on the day, the portal shows our price, our rank, the lowest price and the clock, and market
@@ -88,7 +88,7 @@ nothing streams. Now a file is written once under its SHA-256 (`files/ab/abcd...
 volume mounted into both containers; the row keeps name, hash, size and that path. One module
 (`app/storage.py`) knows the layout, so moving to S3 or MinIO changes that module and nothing
 else. An older database migrates itself on start: bytes copied out, path written, column dropped.
-The backup script tars the store next to the dump. Gave up: the single-file backup; a reviewer now
+The backup script tars the store next to the dump. Gave up: the single-file backup; a user now
 restores a dump and a tar, both written by the same script.
 
 **D-015 Tender facts are rows in `tender_facts`, written by the worker when a Reader run finishes.**
@@ -137,7 +137,7 @@ file so the upload probes once. Gave up: a map on a workbook the engine cannot r
 says so.
 
 **D-019 A model-read quality line.**
-Why: a reviewer should see in one line how much of the reading is sure. Under the header:
+Why: anyone should see in one line how much of the reading is sure. Under the header:
 roles sure of twenty, how many a person confirmed, whether behaviour was checked, which ranked
 drivers the map does not name, and how many formulas recalculate as Excel saved them. All from
 the map, the Auditor's tornado and the Reader's parity; nothing new is computed.

@@ -3,9 +3,9 @@
 ## What this is
 An agentic workbench for a solar developer's bid team on SECI's 700 MW C&I-1 tender. It reads the
 bid model (Excel), the tender (PDF) and auction history, finds what is wrong, and prices the bid:
-win chance and profit at every tariff. Graded on: robust Excel ingestion (they test an unseen
-workbook), depth and correctness of the Excel agent, tender context carried into the auction
-simulation, and a UI a non-technical bid manager can trust. They will run their own evals.
+win chance and profit at every tariff. What matters: robust Excel ingestion (any workbook, not a
+template), depth and correctness of the Excel agent, tender context carried into the auction
+simulation, and a UI a non-technical bid manager can trust. Users run their own files and evals.
 
 ## Read first
 - `docs/solution/SOLUTION.md`: the design. Change it before changing the design in code.
@@ -52,7 +52,7 @@ Performance
 
 ## Writing style for docs
 Plain English, short sentences, no em dashes. Explain like the reader is smart but new to the domain.
-Reviewer Q&A uses `**Q:**` and `**A:**`, answers in plain semi-technical English.
+Q&A sections use `**Q:**` and `**A:**`, answers in plain semi-technical English.
 
 ## Do not
 - Commit `.env`, keys, or anything from `notes/`.

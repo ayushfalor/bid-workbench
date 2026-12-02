@@ -1,4 +1,4 @@
-"""Health, agent list and a one-call self test (handy for reviewers and CI)."""
+"""Health, agent list and a one-call self test (handy for a first look, and for CI)."""
 
 from __future__ import annotations
 

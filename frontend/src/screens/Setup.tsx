@@ -236,7 +236,7 @@ function LiveAi({ health }: { health: Health | null }) {
         </>
       ) : (
         <>
-          <p>Everything works without it. To turn it on, paste your own Anthropic key{s?.unlockable ? ", or the passphrase that came with the submission note" : ""}. It is checked once, then kept only in this app’s local database, never in the repo.</p>
+          <p>Everything works without it. To turn it on, paste your own Anthropic key{s?.unlockable ? ", or a demo passphrase if you were given one" : ""}. It is checked once, then kept only in this app’s local database, never in the repo.</p>
           <form
             className="levers"
             onSubmit={(e) => {

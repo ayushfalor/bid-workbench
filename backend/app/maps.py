@@ -151,7 +151,7 @@ def anchor_cells(document_id: Any | None, path: str) -> dict[str, str | None] | 
 
 
 def quality(document_id: Any, m: ModelMap) -> dict[str, Any]:
-    """How well the model was read, in numbers a reviewer can check: roles sure, confirmed by a
+    """How well the model was read, in numbers anyone can check: roles sure, confirmed by a
     person, drivers the map does not name, and how many formulas recalculate as Excel saved them."""
     from .api.deps import latest_run
 

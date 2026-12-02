@@ -36,7 +36,7 @@ On Windows, run these in a WSL terminal (Ubuntu) or Git Bash.
   (for example `~/code`), not under `C:\`, for much faster builds.
 - **Linux:** install Docker Engine and the compose plugin; add yourself to the `docker` group.
 - **Live AI (optional):** open http://localhost:3000, Setup, the Live AI box. Paste your own Anthropic
-  key or the passphrase from the submission note. It is checked once and kept only in the app's local
+  key (or a demo passphrase, if you were given one). It is checked once and kept only in the app's local
   database; "Turn off and forget the key" removes it. A key in `.env` always wins over a saved one.
 
 ## Before submitting: the fresh-clone test
@@ -67,7 +67,7 @@ CI does this on every push, but do it once yourself too:
 One small VM (2 vCPU, 4 GB) with Docker Engine and the compose plugin is enough.
 
 1. On the VM: `sudo mkdir -p /opt/bid-workbench && sudo chown $USER /opt/bid-workbench`, then
-   `git clone https://github.com/ayushfalor/percolatte-bid.git /opt/bid-workbench`.
+   `git clone https://github.com/ayushfalor/bid-workbench.git /opt/bid-workbench`.
 2. `cd /opt/bid-workbench && cp .env.example .env`. Set `POSTGRES_PASSWORD` to something real.
    Set `DOMAIN=bid.example.com` if a domain points at the VM (Caddy then does HTTPS); leave it
    empty for plain HTTP. Set `ANTHROPIC_API_KEY` only if you want live extraction.

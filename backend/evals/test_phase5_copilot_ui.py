@@ -307,7 +307,7 @@ def test_chat_cost_is_zero_offline(api_client):
 
 @pytest.mark.stack
 def test_first_start_runs_the_agents_by_itself(api_client):
-    """A reviewer opens the app and the three numbers arrive without clicking anything."""
+    """Someone opens the app and the three numbers arrive without clicking anything."""
     model, history = _doc(api_client, "bid_model.xlsx"), _doc(api_client, "auction_history.xlsx")
     for kind, doc in (("auditor", model), ("rival", history), ("engine", model)):
         runs = api_client.get("/api/runs", params={"kind": kind, "document_id": doc["id"], "limit": 5}).json()
