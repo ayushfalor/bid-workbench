@@ -126,4 +126,5 @@ class ModelMapRow(Base):
     source: Mapped[str] = mapped_column(String(16), default="rules")  # rules | rules+llm | user
     roles: Mapped[list] = mapped_column(JSONB, default=list)  # [{role, cell, confidence, evidence, alternatives, ...}]
     missing_required: Mapped[list] = mapped_column(JSONB, default=list)
+    probe: Mapped[dict | None] = mapped_column(JSONB, nullable=True)  # what moving the inputs did to equity IRR (D-018)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

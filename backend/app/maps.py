@@ -39,6 +39,7 @@ def _row(document_id: Any, m: ModelMap, source: str) -> ModelMapRow:
         source=source,
         roles=data["roles"],
         missing_required=list(m.missing_required),
+        probe=m.probe,
     )
 
 
@@ -51,6 +52,7 @@ def _from_row(row: ModelMapRow) -> ModelMap:
             "missing_required": row.missing_required or [],
             "status": row.status,
             "confirmed_by": row.confirmed_by,
+            "probe": row.probe,
         }
     )
 

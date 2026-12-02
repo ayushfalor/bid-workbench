@@ -12,6 +12,7 @@ from sqlalchemy.engine import Connection
 STEPS = (
     "ALTER TABLE tender_facts ADD COLUMN IF NOT EXISTS confirmed BOOLEAN NOT NULL DEFAULT FALSE",
     "ALTER TABLE tender_facts ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ",
+    "ALTER TABLE model_maps ADD COLUMN IF NOT EXISTS probe JSONB",
 )
 
 
