@@ -13,9 +13,10 @@ from ..agents import REGISTRY
 from ..core import auction_rules as rules
 from ..core.excel_engine import get_engine
 from ..db import SessionLocal, engine
-from ..files import materialize
+from ..files import document_path
 from ..keys import key_source, llm_mode
 from ..models import Document, Run
+from ..storage import get_store, sha256
 
 router = APIRouter(tags=["system"])
 
@@ -93,7 +94,7 @@ def selftest():
             doc = s.scalars(select(Document).where(Document.filename == "bid_model.xlsx")).first()
             if doc is None:
                 raise RuntimeError("Sample bid_model.xlsx not seeded")
-            path = materialize(doc.sha256, ".xlsx", doc.content)
+            path = document_path(doc)
         eng = get_engine(path)
         irr = eng.evaluate({}, ["Returns!C8"])["Returns!C8"]
         seek = eng.goal_seek("Tariff", "Returns!C8", 0.14)
@@ -116,7 +117,22 @@ def selftest():
         assert winners == ["L1", "L2", "L3a", "L3b"], winners
         return {"rfs_41_3_winners": winners, "band_ceiling": alloc.band_ceiling}
 
+    def store_check():
+        store = get_store()
+        with SessionLocal() as s:
+            docs = list(s.execute(select(Document.filename, Document.sha256, Document.storage_path)))
+        missing = [name for name, sha, rel in docs if not rel or not (store.root / rel).is_file()]
+        wrong = [
+            name
+            for name, sha, rel in docs
+            if rel and (store.root / rel).is_file() and sha256((store.root / rel).read_bytes()) != sha
+        ]
+        assert not missing, f"not in the file store: {missing}"
+        assert not wrong, f"stored bytes do not match their hash: {wrong}"
+        return {"files": len(docs), "root": str(store.root)}
+
     check("database", db_check)
+    check("file store: every document present, hash matches", store_check)
     check("formula engine on sample model", model_check)
     check("auction rules vs RfS 41.3 example", rules_check)
     ok = all(c["ok"] for c in checks)

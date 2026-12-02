@@ -9,8 +9,10 @@ from sqlalchemy import select
 
 from .config import get_settings
 from .db import SessionLocal
-from .files import ALLOWED, detect_kind, detect_technology, materialize, sha256
+from .facts import backfill_from_runs
+from .files import ALLOWED, detect_kind, detect_technology, document_path, materialize, sha256
 from .models import Document, Run
+from .storage import extension, get_store
 
 log = logging.getLogger(__name__)
 
@@ -21,15 +23,20 @@ def add_document(
     """Store a file (deduplicated by hash). Returns (document, created, reader_run)."""
     digest = sha256(content)
     with SessionLocal() as s:
+        ext = extension(filename)
         existing = s.scalars(select(Document).where(Document.sha256 == digest)).first()
         if existing:
+            _, existing.storage_path = get_store().put(content, ext)  # heals a store wiped under a kept database
+            s.commit()
             return existing, False, None
         kind = detect_kind(filename, content)
         meta: dict = {"sample": sample}
         if kind == "workbook":
-            ext = "." + filename.rsplit(".", 1)[-1].lower()
             meta["technology"] = detect_technology(materialize(digest, ext, content))
-        doc = Document(kind=kind, filename=filename, sha256=digest, size_bytes=len(content), content=content, meta=meta)
+        _, rel = get_store().put(content, ext)
+        doc = Document(
+            kind=kind, filename=filename, sha256=digest, size_bytes=len(content), storage_path=rel, meta=meta
+        )
         s.add(doc)
         s.flush()
         run = None
@@ -59,6 +66,7 @@ def seed_samples() -> int:
         queue_first_run()
     reread_stale_tenders()
     backfill_meta()
+    backfill_from_runs()
     return created
 
 
@@ -124,8 +132,7 @@ def backfill_meta() -> int:
                 continue
             meta.setdefault("sample", doc.sha256 in sample_hashes)
             if doc.kind == "workbook" and "technology" not in meta:
-                ext = "." + doc.filename.rsplit(".", 1)[-1].lower()
-                meta["technology"] = detect_technology(materialize(doc.sha256, ext, doc.content))
+                meta["technology"] = detect_technology(document_path(doc))
             doc.meta = meta
             touched += 1
         s.commit()

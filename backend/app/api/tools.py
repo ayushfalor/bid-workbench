@@ -16,7 +16,7 @@ from ..core import auction_rules as rules
 from ..core.audit import audit_workbook, breakeven_with_fixes, corrected_breakeven_from, tornado
 from ..core.excel_engine import EngineError
 from ..core.workbook_reader import read_structure
-from ..files import materialize
+from ..files import document_path
 from ..schemas import AllocateIn, EvaluateIn, EvaluateOut, GoalSeekIn, GoalSeekOut, ShortlistIn
 from .deps import latest_tender_facts, load_document, workbook_engine
 
@@ -28,8 +28,7 @@ def structure(document_id: uuid.UUID):
     doc = load_document(document_id)
     if doc.kind not in ("workbook", "history"):
         raise HTTPException(400, f"Document is a {doc.kind}, not a workbook")
-    ext = "." + doc.filename.rsplit(".", 1)[-1].lower()
-    return read_structure(materialize(doc.sha256, ext, doc.content))
+    return read_structure(document_path(doc))
 
 
 @router.post("/workbooks/{document_id}/evaluate", response_model=EvaluateOut)
@@ -65,8 +64,7 @@ def findings(document_id: uuid.UUID):
     doc = load_document(document_id)
     if doc.kind not in ("workbook", "history"):
         raise HTTPException(400, f"Document is a {doc.kind}, not a workbook")
-    ext = "." + doc.filename.rsplit(".", 1)[-1].lower()
-    path = materialize(doc.sha256, ext, doc.content)
+    path = document_path(doc)
     facts = latest_tender_facts()
     found = audit_workbook(path, tender_facts=facts)
     return {
@@ -82,8 +80,7 @@ def findings(document_id: uuid.UUID):
 def drivers(document_id: uuid.UUID, top_n: int = 8):
     """Which inputs move the breakeven most, worst first."""
     doc = load_document(document_id)
-    ext = "." + doc.filename.rsplit(".", 1)[-1].lower()
-    return {"drivers": tornado(materialize(doc.sha256, ext, doc.content), top_n=top_n)}
+    return {"drivers": tornado(document_path(doc), top_n=top_n)}
 
 
 @router.get("/workbooks/{document_id}/parity")

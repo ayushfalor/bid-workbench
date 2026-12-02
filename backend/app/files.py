@@ -2,24 +2,19 @@
 
 from __future__ import annotations
 
-import hashlib
-import os
 import zipfile
 from pathlib import Path
+from typing import Any
 
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
-from .config import get_settings
+from .storage import extension, get_store, sha256
 
 ALLOWED = {".xlsx": "excel", ".xlsm": "excel", ".pdf": "pdf"}
 SOLAR_WORDS = ("solar", "module", "irradia", "inverter", "/wp", "wp)", "ghi", "dc capacity", "pv ")
 WIND_WORDS = ("wind", "turbine", "wtg", "hub height", "rotor")
 MAX_TEXT_CELLS = 4000  # enough to see every label; the whole sheet would be slow on a big model
-
-
-def sha256(content: bytes) -> str:
-    return hashlib.sha256(content).hexdigest()
 
 
 def detect_kind(filename: str, content: bytes) -> str:
@@ -49,17 +44,19 @@ def detect_kind(filename: str, content: bytes) -> str:
 
 
 def materialize(sha: str, ext: str, content: bytes | None = None) -> str:
-    """Write the bytes to a stable temp path named by hash (safe for formula engines)."""
-    work = Path(get_settings().work_dir)
-    work.mkdir(parents=True, exist_ok=True)
-    path = work / f"{sha[:16]}{ext}"
-    if not path.exists():
-        if content is None:
-            raise FileNotFoundError(path)
-        tmp = path.with_suffix(path.suffix + ".part")
-        tmp.write_bytes(content)
-        os.replace(tmp, path)
+    """The stored file's path in the file store, written first if the bytes are given (D-014)."""
+    store = get_store()
+    if content is not None:
+        store.put(content, ext)
+    path = store.path(sha, ext)
+    if not path.is_file():
+        raise FileNotFoundError(f"{path} is not in the file store; upload the file again")
     return str(path)
+
+
+def document_path(doc: Any) -> str:
+    """The on-disk file for a documents row, the one every agent and tool reads."""
+    return materialize(doc.sha256, extension(doc.filename))
 
 
 def detect_technology(path: str) -> str:

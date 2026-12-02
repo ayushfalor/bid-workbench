@@ -16,6 +16,7 @@ class DocumentOut(BaseModel):
     filename: str
     sha256: str
     size_bytes: int
+    storage_path: str | None = None  # where the bytes live in the file store (D-014)
     meta: dict[str, Any]
     created_at: datetime
 

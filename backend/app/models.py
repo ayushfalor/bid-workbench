@@ -1,13 +1,15 @@
 """Three working tables plus one for settings. Agent-specific outputs live in JSONB, so no table per agent.
 
-documents  every uploaded or seeded file (bytes stored in the row, so api and
-           worker containers never need a shared disk)
+documents  every uploaded or seeded file: name, hash, size and its path in the
+           file store (a shared volume, D-014); the bytes are not in the row
 runs       every agent execution: it is the job queue, the progress feed and the
            audit log. A finished run is never modified, which is what makes the
            rival snapshot "frozen once computed"
 scenarios  named what-ifs (input overrides) created from the UI or the chat
 settings   one row per app-level setting; today only the Anthropic key saved
            from the Setup screen (D-012)
+tender_facts  one row per fact per Reader run on a tender: field, value, clause,
+           page, quote, verified, source (D-015); the run's JSON stays as the log
 """
 
 from __future__ import annotations
@@ -15,9 +17,9 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, LargeBinary, String, Text, func
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.orm import Mapped, deferred, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
 
@@ -30,7 +32,7 @@ class Document(Base):
     filename: Mapped[str] = mapped_column(String(255))
     sha256: Mapped[str] = mapped_column(String(64), unique=True)
     size_bytes: Mapped[int] = mapped_column(Integer)
-    content: Mapped[bytes] = deferred(mapped_column(LargeBinary))
+    storage_path: Mapped[str | None] = mapped_column(String(300), nullable=True)  # relative to the file store
     meta: Mapped[dict] = mapped_column(JSONB, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -77,3 +79,29 @@ class Setting(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class TenderFactRow(Base):
+    __tablename__ = "tender_facts"
+    __table_args__ = (
+        UniqueConstraint("run_id", "field", "unusual", name="uq_tender_facts_run_field"),
+        Index("ix_tender_facts_document_field", "document_id", "field"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("documents.id", ondelete="CASCADE"), index=True
+    )
+    run_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("runs.id", ondelete="CASCADE"), index=True)
+    field: Mapped[str] = mapped_column(String(64))
+    value: Mapped[dict | None] = mapped_column(JSONB, nullable=True)  # number, text, flag or band
+    unit: Mapped[str] = mapped_column(String(64), default="")
+    clause: Mapped[str] = mapped_column(String(32), default="")
+    pdf_page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    printed_page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    quote: Mapped[str] = mapped_column(Text, default="")
+    verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    source: Mapped[str] = mapped_column(String(16), default="rule")  # rule | llm | cache
+    unusual: Mapped[bool] = mapped_column(Boolean, default=False)  # a clause a vanilla tender does not have
+    meaning: Mapped[dict | None] = mapped_column(JSONB, nullable=True)  # what an unusual clause means for the bid
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -17,6 +17,7 @@ from sqlalchemy import text, update
 from .agents import REGISTRY, NotBuiltYet, make_context
 from .config import get_settings
 from .db import SessionLocal, engine, init_db
+from .facts import store_facts
 from .models import Run
 
 log = logging.getLogger("worker")
@@ -76,6 +77,8 @@ def execute(run_id) -> str:
                 finished_at=datetime.now(UTC),
             )
         )
+    if status == "succeeded" and run.kind == "reader":
+        store_facts(run_id, run.document_id, result or {})  # tender facts as rows (D-015)
     return status
 
 
