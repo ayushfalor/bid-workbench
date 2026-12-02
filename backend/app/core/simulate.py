@@ -218,3 +218,17 @@ def replay(
         }
     )
     return events
+
+
+def win_matrix(
+    snapshot: RivalSnapshot, tariffs: list[float], our_mw: float = 200, tendered_mw: float = 700
+) -> np.ndarray:
+    """Whether we win something, per price and per simulated auction: (prices, draws) booleans.
+
+    The same draws as the ladder, so a draw of our own inputs (core.risk) can be joined by index.
+    """
+    arr = draws(snapshot)
+    part, mw, opens, floors = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2], arr[:, :, 3]
+    return np.array(
+        [rules.settle_field(part, floors, mw, opens, float(t), our_mw, tendered_mw)["win_mw"] > 0 for t in tariffs]
+    )

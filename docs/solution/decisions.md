@@ -141,3 +141,18 @@ Why: a reviewer should see in one line how much of the reading is sure. Under th
 roles sure of twenty, how many a person confirmed, whether behaviour was checked, which ranked
 drivers the map does not name, and how many formulas recalculate as Excel saved them. All from
 the map, the Auditor's tornado and the Reader's parity; nothing new is computed.
+
+**D-020 Our own inputs are uncertain too, and the Monte Carlo says so.**
+Why: the auction side was random while our economics were one number, so "the model clears 14%
+at 2.36" sounded surer than it was. Now every input the map is sure about carries a range (A-29
+defaults, editable on the War Room), its slope on equity IRR is measured by recalculation across
+that range, and a first-order response surface turns a draw of inputs into equity IRR at every
+tariff without recalculating the workbook per draw; two exact corner recalculations report the
+surface's largest gap. The hurdle probability at every price, the IRR band, and the joint chance
+of winning and clearing the hurdle (same draws as the auction, joined by index) come out of it.
+The board's point walk-away is untouched; beside it stands the lowest price where the model clears
+the hurdle with 80% confidence (A-30). An input the map is not sure about is held at the model's
+number, and the report lists it, which is how the quality of the reading shapes the accuracy of
+the answer. Computed on demand from the stored Engine run and the map, cached in memory, never
+stored: the Engine's numbers stand. Gave up: exact IRR per draw (81 prices x 5,000 draws x a
+workbook recalculation is minutes, not a second).

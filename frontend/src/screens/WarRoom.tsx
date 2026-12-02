@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { type Doc, type Driver, type EngineResult, type LadderPoint, type Replay, type RivalResult, type Run, type Scenario, api, inr, pct } from "../api";
+import { type Doc, type Driver, type EngineResult, type LadderPoint, type Replay, type RiskReport, type RivalResult, type Run, type Scenario, api, inr, pct } from "../api";
 import { Ladder } from "../charts";
 import { useLive } from "../hooks";
 
@@ -28,6 +28,10 @@ export function WarRoom({ workbook }: { workbook: Doc }) {
   const [note, setNote] = useState<string | null>(null);
   const [pick, setPick] = useState("");
   const [value, setValue] = useState("");
+  const [ranges, setRanges] = useState<Record<string, [number, number]>>({});
+  const [draft, setDraft] = useState<Record<string, { low: string; high: string }>>({});
+  const risk = useLive(() => api.risk(workbook.id, ranges).catch(() => null), 0, [workbook.id, JSON.stringify(ranges)]);
+  const rk: RiskReport | null = risk.data && risk.data.available ? risk.data : null;
 
   const base = (engineRun.data?.result ?? null) as EngineResult | null;
   const baseRun = engineRun.data as Run | null;
@@ -106,7 +110,12 @@ export function WarRoom({ workbook }: { workbook: Doc }) {
         <div className="card"><div className="card-title">Return at that price</div><div className="card-value">{pct(point.equity_irr, 1)}</div><div className="note">equity IRR · lowest DSCR {point.min_dscr?.toFixed(2) ?? "n/a"}</div></div>
       </section>
       <p className="help">How to read it: blue is the chance of winning something at each price (left axis). Green is the return at that price (right axis); the dotted green line is the board's {pct(base.hurdle)} hurdle. Light bars are the MW we expect to win. The red line is the walk-away and the shaded band is where to aim. Hover to read any price.</p>
-      <Ladder ladder={base.ladder} ghost={ghost?.ladder ?? null} walkAway={rec?.walk_away} entry={rec?.entry_bid} target={rec ? [rec.target_low, rec.target_high] : null} hurdle={base.hurdle} onHover={setHover} />
+      <Ladder ladder={base.ladder} ghost={ghost?.ladder ?? null} band={rk ? rk.by_tariff.map((r) => ({ tariff: r.tariff, low: r.irr_p10, high: r.irr_p90 })) : null} walkAway={rec?.walk_away} entry={rec?.entry_bid} target={rec ? [rec.target_low, rec.target_high] : null} hurdle={base.hurdle} onHover={setHover} />
+      {rk && (
+        <p className="help">
+          The shaded band around the green line is where the return lands 80% of the time once {rk.ranges.length} inputs are allowed to stray within their ranges (table below). At the entry bid the model clears the {pct(rk.hurdle)} hurdle {rk.at_entry ? pct(rk.at_entry.p_hurdle) : "n/a"} of the time; the lowest price that clears it {pct(rk.confidence)} of the time is {rk.risk_walk_away != null ? inr(rk.risk_walk_away) : "above the grid"}, beside the board's {inr(rk.point_walk_away)}.
+        </p>
+      )}
       {rec && <ul className="reasons">{rec.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
       <p className="note">Rival snapshot {base.snapshot_id} · engine run {baseRun?.id.slice(0, 8)}. Changing our costs moves the green line, not the blue one: rivals do not see our costs.</p>
 
@@ -163,6 +172,46 @@ export function WarRoom({ workbook }: { workbook: Doc }) {
           </table>
         )}
       </section>
+
+      {rk && (
+        <section>
+          <h2>How far each input may stray</h2>
+          <p className="note">Only inputs the model reading is sure about get a range; the rest stay at the model's number ({rk.fixed.length ? rk.fixed.map((f) => f.title.toLowerCase()).join(", ") : "none"}). Each slope is measured in the model's own arithmetic; the surface was checked against exact recalculation at the corners (largest gap {rk.surface.max_abs_error != null ? (rk.surface.max_abs_error * 100).toFixed(2) + " points of IRR" : "n/a"}). Edit a range and apply to see the band move.</p>
+          <table>
+            <thead><tr><th>Input</th><th>Cell</th><th className="num">Model's number</th><th className="num">Low</th><th className="num">High</th><th className="num">IRR per unit</th><th /></tr></thead>
+            <tbody>
+              {rk.ranges.map((g) => (
+                <tr key={g.role}>
+                  <td>{g.label}<div className="note">{g.unit}</div></td>
+                  <td className="what">{g.cell}</td>
+                  <td className="num">{g.base}</td>
+                  <td className="num"><input value={draft[g.role]?.low ?? String(g.low)} onChange={(e) => setDraft((d) => ({ ...d, [g.role]: { low: e.target.value, high: d[g.role]?.high ?? String(g.high) } }))} aria-label={`Low for ${g.label}`} /></td>
+                  <td className="num"><input value={draft[g.role]?.high ?? String(g.high)} onChange={(e) => setDraft((d) => ({ ...d, [g.role]: { low: d[g.role]?.low ?? String(g.low), high: e.target.value } }))} aria-label={`High for ${g.label}`} /></td>
+                  <td className="num">{g.slope != null ? g.slope.toPrecision(3) : "n/a"}</td>
+                  <td>{g.source === "user" && <span className="tag">yours</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="levers">
+            <button
+              onClick={() => {
+                const next: Record<string, [number, number]> = { ...ranges };
+                for (const [role, v] of Object.entries(draft)) {
+                  const lo = parseFloat(v.low);
+                  const hi = parseFloat(v.high);
+                  if (Number.isFinite(lo) && Number.isFinite(hi) && hi > lo) next[role] = [lo, hi];
+                }
+                setRanges(next);
+              }}
+              disabled={!Object.keys(draft).length}
+            >
+              Apply the ranges
+            </button>
+            <button className="ghost" onClick={() => (setRanges({}), setDraft({}))}>Back to the defaults</button>
+          </p>
+        </section>
+      )}
 
       <section>
         <h2>The field</h2>

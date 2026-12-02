@@ -44,13 +44,15 @@ def latest_run(kind: str, document_id: uuid.UUID | None = None, base_only: bool 
             q = q.where(Run.document_id == document_id)
         for run in session.scalars(q.order_by(Run.finished_at.desc()).limit(50)):
             params = run.params or {}
-            if base_only and ("scenario_id" in params or params.get("overrides")):
-                continue
+            custom = "scenario_id" in params or params.get("overrides") or any(k in params for k in CUSTOM_GRID)
+            if base_only and custom:
+                continue  # a what-if, or a run on its own price grid, is not the base line
             return {"id": run.id, "result": run.result or {}, "finished_at": run.finished_at}
         return None
 
 
 _facts_by_hash: dict[str, list[dict]] = {}
+CUSTOM_GRID = ("start", "stop", "step", "variable", "irr_cell", "dscr_cell")  # params that make a run not the base
 
 
 def latest_tender_facts() -> list[dict]:

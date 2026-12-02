@@ -17,6 +17,7 @@ export function Ladder({
   ladder,
   ghost,
   ghostLine = "irr",
+  band,
   walkAway,
   entry,
   target,
@@ -26,6 +27,7 @@ export function Ladder({
   ladder: LadderPoint[];
   ghost?: LadderPoint[] | null;
   ghostLine?: "irr" | "odds";
+  band?: { tariff: number; low: number; high: number }[] | null;
   walkAway?: number | null;
   entry?: number | null;
   target?: [number, number] | null;
@@ -37,7 +39,7 @@ export function Ladder({
   const tariffs = ladder.map((p) => p.tariff);
   const x = scale([Math.min(...tariffs), Math.max(...tariffs)], [PAD.l, W - PAD.r]);
   const yOdds = scale([0, 1], [H - PAD.b, PAD.t]);
-  const irrs = [...ladder, ...(ghost ?? [])].map((p) => p.equity_irr ?? 0);
+  const irrs = [...ladder, ...(ghost ?? [])].map((p) => p.equity_irr ?? 0).concat((band ?? []).flatMap((b) => [b.low, b.high]));
   const yIrr = scale([Math.min(0, ...irrs), Math.max(0.2, ...irrs)], [H - PAD.b, PAD.t]);
   const path = (pts: LadderPoint[], y: (v: number) => number, key: (p: LadderPoint) => number | null) =>
     pts
@@ -76,6 +78,14 @@ export function Ladder({
         </>
       )}
       {entry != null && <line x1={x(entry)} x2={x(entry)} y1={PAD.t} y2={H - PAD.b} className="line-entry" />}
+      {band && band.length > 1 && (
+        <path
+          d={`M${band.map((b) => `${x(b.tariff).toFixed(1)},${yIrr(b.high).toFixed(1)}`).join(" L")} L${[...band].reverse().map((b) => `${x(b.tariff).toFixed(1)},${yIrr(b.low).toFixed(1)}`).join(" L")} Z`}
+          className="band-irr"
+        >
+          <title>Where the return lands 80% of the time once the inputs are allowed to stray within their ranges</title>
+        </path>
+      )}
       {ghost && ghostLine === "irr" && <path d={path(ghost, yIrr, (p) => p.equity_irr)} className="line-irr ghost" />}
       {ghost && ghostLine === "odds" && <path d={path(ghost, yOdds, (p) => p.p_win_any)} className="line-odds ghost" />}
       <path d={path(ladder, yIrr, (p) => p.equity_irr)} className="line-irr" />

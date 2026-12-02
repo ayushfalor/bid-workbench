@@ -195,6 +195,24 @@ export type MapQuality = {
   formulas_compared: number | null;
   probe: boolean;
 };
+export type RiskRange = { role: string; cell: string; label: string; unit: string; base: number; low: number; high: number; source: string; slope: number | null };
+export type RiskRow = { tariff: number; p_hurdle: number; irr_p10: number; irr_p50: number; irr_p90: number; p_win_and_hurdle: number | null };
+export type RiskReport = {
+  available: boolean;
+  why?: string;
+  hurdle: number;
+  confidence: number;
+  ranges: RiskRange[];
+  fixed: { role: string; title: string; cell: string | null; confidence: number }[];
+  surface: { base_irr: number | null; max_abs_error: number | null; corners: Record<string, { exact: number | null; surface: number | null; error: number | null }> };
+  by_tariff: RiskRow[];
+  risk_walk_away: number | null;
+  point_walk_away: number | null;
+  at_entry: RiskRow | null;
+  at_walk_away: RiskRow | null;
+  draws: number;
+  seed: number;
+};
 export type AssumptionRow = { id: string; assumption: string; value: string; source: string; used_by: string; change_in: string };
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -245,6 +263,8 @@ export const api = {
   proposeMap: (docId: string) => post<ModelMap>(`/api/workbooks/${docId}/map/propose`, {}),
   confirmFact: (factId: number, confirmed: boolean) => post<TenderFact>(`/api/tender/facts/${factId}/confirm`, { confirmed }),
   tenderFacts: () => call<{ facts: TenderFact[]; count: number; runs: string[] }>("/api/tender/facts"),
+  risk: (docId: string, ranges?: Record<string, [number, number]>) =>
+    ranges && Object.keys(ranges).length ? post<RiskReport>(`/api/workbooks/${docId}/risk`, { ranges }) : call<RiskReport>(`/api/workbooks/${docId}/risk`),
   goalSeek: (docId: string, variable: string, target: string, targetValue: number) =>
     post<GoalSeek>(`/api/workbooks/${docId}/goal-seek`, { variable, target, target_value: targetValue }),
   upload: async (file: File) => {

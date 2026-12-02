@@ -91,6 +91,7 @@ we have met.
 | `GET /api/template`, `GET /api/template/requirements` | the sample model as a template to download; what a model must contain |
 | `GET /api/workbooks/{id}/map`, `POST …/map/confirm`, `POST …/map/propose` | how the app read the model: cells, evidence, scores, runners-up; confirm or override; read again |
 | `GET /api/tender/facts`, `POST /api/tender/facts/{id}/confirm` | every tender fact as a row, and a person's sign-off on one |
+| `GET/POST /api/workbooks/{id}/risk` | the hurdle probability and IRR band at every price with default or your own input ranges; the risk-aware walk-away |
 | `GET /api/workbooks/{id}/structure` | sheets, named ranges, labelled inputs, unused numbers, legacy sheets |
 | `GET /api/workbooks/{id}/parity` | recomputes every formula and compares with the values Excel saved |
 | `POST /api/workbooks/{id}/evaluate` | recalculate with overrides, e.g. `{"overrides": {"Tariff": 2.5}, "outputs": ["Returns!C8"]}` |
@@ -146,6 +147,14 @@ override, and that pick is final. Maps are rows in `model_maps`, found again by 
 Auditor, the Engine and the Copilot's what-ifs read the map; they do not match labels at run time. One line
 under the header says how well the model was read: roles sure, picks confirmed by a person, drivers the map
 does not name, formulas that recalculate as Excel saved them.
+
+**The inputs are uncertain too (D-020).** Every input the map is sure about carries a range (A-29, editable on
+the War Room); its effect on equity IRR is measured in the model's own arithmetic and a first-order surface,
+checked against exact recalculation at the corners, turns a draw of inputs into a return at every price. The
+Brief's Risk card says how often the model clears the hurdle at the entry bid and gives the lowest price that
+clears it with 80% confidence (A-30) beside the board's walk-away; the War Room draws the band. An input the
+reading is not sure about is held at the model's number and named, which is how the quality of the reading
+shapes the accuracy of the answer.
 
 **Screens, in the order a new user meets them.** *Setup*: load files, confirm how the model was read, watch four ticks, turn on live AI.
 *Bid Brief*: the three numbers and why. *War Room*: win chance against return at every price; change any
