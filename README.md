@@ -89,6 +89,8 @@ we have met.
 |---|---|
 | `POST /api/documents` | upload a file (deduplicated by hash), queues the Reader |
 | `GET /api/template`, `GET /api/template/requirements` | the sample model as a template to download; what a model must contain |
+| `GET /api/workbooks/{id}/map`, `POST …/map/confirm`, `POST …/map/propose` | how the app read the model: cells, evidence, scores, runners-up; confirm or override; read again |
+| `GET /api/tender/facts`, `POST /api/tender/facts/{id}/confirm` | every tender fact as a row, and a person's sign-off on one |
 | `GET /api/workbooks/{id}/structure` | sheets, named ranges, labelled inputs, unused numbers, legacy sheets |
 | `GET /api/workbooks/{id}/parity` | recomputes every formula and compares with the values Excel saved |
 | `POST /api/workbooks/{id}/evaluate` | recalculate with overrides, e.g. `{"overrides": {"Tariff": 2.5}, "outputs": ["Returns!C8"]}` |
@@ -131,7 +133,17 @@ unique file, D-014) on a Docker volume shared by the API and the worker; one mod
 so moving it to S3 is a one-module change. `scripts/backup-db.sh` writes the dump and a tar of the store
 side by side.
 
-**Screens, in the order a new user meets them.** *Setup*: load files, watch four ticks, turn on live AI.
+**How a model is read (D-016).** Any layout works, but the app has to know which cells are the
+tariff, the equity IRR, the DSCR and the inputs. On upload it extracts a *map*: for each of twenty
+roles the cell it found, the evidence (label, defined name, formula shape, value range, whether
+anything reads it), a score from fixed weights, and the runners-up. With a key, a model proposes
+cells too, from the labels and formulas only; every proposal goes through the same verifier and a
+model's word alone never confirms a role. When every required role is sure the map is confirmed by
+the rules and the agents run; a close call stops the pipeline and Setup asks a person to confirm or
+override, and that pick is final. Maps are rows in `model_maps`, found again by file hash. The
+Auditor, the Engine and the Copilot's what-ifs read the map; they do not match labels at run time.
+
+**Screens, in the order a new user meets them.** *Setup*: load files, confirm how the model was read, watch four ticks, turn on live AI.
 *Bid Brief*: the three numbers and why. *War Room*: win chance against return at every price; change any
 input and price it. *Live Auction*: on the day, type in what the portal shows (our price, rank, the lowest
 price, the clock, any rival you can place) and get hold, cut to a price, or walk away. *Audit*, *Tender*

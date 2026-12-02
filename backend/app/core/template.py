@@ -11,8 +11,6 @@ from dataclasses import asdict, dataclass
 
 from openpyxl import load_workbook
 
-from .workbook_reader import key_cells
-
 
 @dataclass(frozen=True)
 class Requirement:
@@ -75,17 +73,21 @@ def _formulas(path: str) -> tuple[list[str], int]:
 
 
 def check_bid_model(path: str) -> TemplateCheck:
-    """Does this workbook have what the agents need? Same label rules as the Auditor and the Engine."""
+    """Does this workbook have what the agents need? The map's own extraction decides (D-016)."""
+    from .role_map import propose_map
+
+    m = propose_map(path)
     sheets, formulas = _formulas(path)
-    names = {name: dn.attr_text for name, dn in load_workbook(path, read_only=True).defined_names.items()}
-    found = key_cells(path, names)
-    missing = [r.title for r in REQUIREMENTS if r.required and not found.get(r.key)]
+    found = m.cells()
+    missing = [r.title for r in REQUIREMENTS if r.required and not found.get(r.key)]  # in the Setup screen's words
     if not missing:
         message = "Accepted: " + ", ".join(
             f"{r.title.lower()} at {found[r.key]}" for r in REQUIREMENTS if found.get(r.key)
         )
+        if m.status == "proposed":
+            message += ". One reading is a close call; confirm it on the Setup screen before the agents run"
     else:
-        what = " and ".join(m.lower() for m in missing)
+        what = " and ".join(x.lower() for x in missing)
         message = (
             f"This workbook has {len(sheets)} sheet(s) and {formulas} formula(s), but the app could not find {what}. "
             "It looks for the labels listed under 'What a bid model needs'. Download the template to see a model "

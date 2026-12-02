@@ -11,6 +11,7 @@ from typing import Any
 
 from ..core.audit import audit_workbook, breakeven_with_fixes, corrected_breakeven_from, tornado
 from ..core.tender_extract import extract_facts
+from ..maps import anchor_cells
 from . import AgentContext, agent, tender_document_id, tender_path
 
 
@@ -32,12 +33,13 @@ def _tender_facts(ctx: AgentContext) -> list[dict[str, Any]]:
 
 @agent("auditor", "Auditor", "Finds model bugs and tender mismatches, prices each fix in INR/kWh")
 def run(ctx: AgentContext) -> dict[str, Any]:
-    _, path = ctx.document()
+    doc, path = ctx.document()
     facts = _tender_facts(ctx)
     hurdle = float(ctx.params.get("hurdle", 0.14))
+    cells = anchor_cells(getattr(doc, "id", None), path)  # the confirmed map (D-016), when there is one
 
     ctx.progress(0.1, "Reading the model's shape")
-    findings = audit_workbook(path, tender_facts=facts, target_irr=hurdle)
+    findings = audit_workbook(path, tender_facts=facts, target_irr=hurdle, cells=cells)
 
     ctx.progress(0.6, f"Pricing {len(findings)} findings")
     as_received = breakeven_with_fixes(path, [], target_irr=hurdle)

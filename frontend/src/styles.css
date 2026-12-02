@@ -185,3 +185,16 @@ tr.warn td { color: var(--red); }
 .modal { background: var(--paper); color: var(--ink); max-width: 560px; width: 100%; padding: 24px 28px; border-top: 4px solid var(--red); box-shadow: 0 20px 60px rgba(0,0,0,0.35); }
 .modal h2 { margin-top: 0; }
 .modal p { max-width: 60ch; }
+
+/* the model map: how the app read the model, confirmable */
+.mapbox { border: 1px solid var(--rule); border-left: 4px solid var(--green); padding: 12px 14px; margin: 10px 0 14px; }
+.mapbox-proposed { border-left-color: var(--orange); }
+.mapbox-refused { border-left-color: var(--red); }
+.map-head { margin: 0 0 8px; }
+table.map td, table.map th { padding: 6px 6px 6px 0; font-size: 0.92rem; }
+table.map select { font: inherit; font-size: 0.9rem; padding: 4px 6px; max-width: 14em; }
+table.map input { width: 8em; margin-left: 6px; padding: 4px 6px; }
+tr.map-unsure td { background: color-mix(in srgb, var(--orange) 10%, transparent); }
+.sure { font-weight: 600; } .sure-yes { color: var(--green); } .sure-no { color: var(--orange); }
+button.link { background: none; border: none; color: var(--blue); padding: 0; font-weight: 600; cursor: pointer; }
+.tick-fact { display: inline-flex; gap: 6px; align-items: center; font-weight: 500; font-size: 0.85rem; color: var(--muted); }

@@ -48,6 +48,20 @@ EDIT_WORDS = re.compile(
     r"\b(make|set|assume|suppose|more|less|aggressive|won't|will not|remove|drop|change|cut|raise)\b", re.I
 )
 WHOLE_NUMBER_PERCENT = 1.0  # a percent input above this is stored as 9.25, not 0.0925
+# Which map role each lever means (D-016). A confident or confirmed role wins over the synonym search.
+LEVER_ROLE = {
+    "interest": "interest_rate",
+    "cuf": "cuf",
+    "capex": "capex_per_mw",
+    "module": "module_price",
+    "om": "om_cost",
+    "debt_share": "debt_share",
+    "tariff": "tariff",
+    "degradation": "degradation",
+    "tenor": "loan_tenor_years",
+    "tax": "tax_rate",
+    "capacity": "capacity_mw",
+}
 
 
 @dataclass(frozen=True)
@@ -122,12 +136,24 @@ def _change(message: str, before: float, path: str, cell: str) -> tuple[float, s
     return None
 
 
-def parse_what_if(message: str, path: str) -> WhatIf | None:
-    """The one input change a message asks for, or None when it asks for nothing we can do."""
+def _mapped_target(lever: str, path: str, cells: dict[str, str] | None) -> dict[str, Any] | None:
+    """The input the confirmed map names for this lever, as the Reader describes it; None when unmapped."""
+    cell = (cells or {}).get(LEVER_ROLE.get(lever, ""))
+    if not cell:
+        return None
+    return next((c for c in _inputs(path) if c["cell"] == cell), None)
+
+
+def parse_what_if(message: str, path: str, cells: dict[str, str] | None = None) -> WhatIf | None:
+    """The one input change a message asks for, or None when it asks for nothing we can do.
+
+    `cells` is the map's role -> cell for the roles it is sure about (D-016); those win over the
+    label search, which remains the fallback for a model without a map.
+    """
     lever = _lever(message)
     if lever is None:
         return None
-    target = _target(lever, message, path)
+    target = _mapped_target(lever, path, cells) or _target(lever, message, path)
     if target is None or not isinstance(target["value"], (int, float)):
         return None
     before = float(target["value"])

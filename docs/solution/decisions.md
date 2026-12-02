@@ -99,3 +99,26 @@ and for the unusual clauses a flag and the meaning. The JSON stays as the audit 
 the table is the queryable store. A new run adds rows, never edits. The API reads the table first
 and falls back to the JSON (older databases are backfilled on start) and then to reading the file.
 Gave up: the four-table rule, knowingly; this is the second table that earned its place.
+
+**D-016 How a model is read is an extraction with evidence, saved and confirmed, not a label match at run time.**
+Why: a spreadsheet has no schema, and the old way (find the tariff cell by label when an agent
+needs it) was silent when it picked the wrong cell. Now `core/role_map.py` extracts a map for
+twenty roles (the four anchors the agents need and the inputs the what-ifs and tornado use): for
+each, the proposed cell, the evidence, a score from fixed weights (A-28), and the runners-up. A
+verifier checks every candidate against what the role demands: a typed number or a formula, a
+value in range, a formula shape, not on a hidden or old sheet, read by something. Proposals come
+from the rules, from a language model when a key is present (`core/map_llm.py`, labels and
+formulas only, cached by file hash, never more than the "model" weight on its own), and from a
+person, whose pick is final. The map is a row in `model_maps` per extraction or confirmation and
+the latest row wins; the same file finds its map by hash. A required role under the threshold
+makes the map "proposed": the Auditor and the Engine wait until a person confirms on Setup. The
+Auditor, the Engine, the template check and the Copilot's what-ifs read the map; the label rules
+remain only as the fallback for a model with no map. Gave up: a schema-free promise that needed no
+human; the human step is the point, and it is pre-ticked whenever the evidence is sure.
+
+**D-017 A person can sign a tender fact off.**
+Why: the must-dos rest on facts a rule or a model pulled from the RfS, each with its quote checked
+on the page by code; a bid manager still wants to say "I read it, it is right". `tender_facts`
+rows carry `confirmed` and `confirmed_at`; the Tender screen has a tick per fact, the Brief shows
+the sign-off on the must-dos. The fact itself never changes. Gave up: nothing; it is one column
+and one endpoint.

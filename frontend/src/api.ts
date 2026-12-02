@@ -23,7 +23,7 @@ export type GoalSeek = { value: number | null; achieved: number | null; iteratio
 
 export type BridgeStep = { label: string; where: string | null; delta: number; after: number; assumed: boolean };
 export type Driver = { cell: string; label: string; value: number; low: number; high: number; swing: number; exact: boolean };
-export type MustDo = { cr: number; per_mw_inr: number; our_mw: number; from: string; clause: string; pdf_page: number | null; quote: string };
+export type MustDo = { cr: number; per_mw_inr: number; our_mw: number; from: string; clause: string; pdf_page: number | null; quote: string; confirmed?: boolean; fact_id?: number | null };
 export type Brief = {
   document_id: string;
   as_received: number | null;
@@ -114,6 +114,9 @@ export type TenderFact = {
   verified: boolean;
   source: string;
   meaning?: Meaning;
+  id?: number;
+  confirmed?: boolean;
+  unusual?: boolean;
 };
 export type TenderPlain = { sections: { heading: string; text: string }[]; unusual: TenderFact[]; facts: number };
 export type TenderResult = { pages: number; facts: TenderFact[]; unusual_clauses: TenderFact[]; verified: number; sources: Record<string, number>; cost_usd: number };
@@ -154,6 +157,30 @@ export type LiveRead = {
 };
 export type Requirement = { key: string; title: string; how: string; required: boolean };
 export type UploadRefusal = { message: string; missing: string[]; template: string };
+export type MapCandidate = { cell: string; label: string; score: number; evidence: string[]; is_formula: boolean; value: number | null };
+export type MapRole = {
+  role: string;
+  title: string;
+  required: boolean;
+  cell: string | null;
+  label: string;
+  confidence: number;
+  evidence: string[];
+  alternatives: MapCandidate[];
+  source: "rules" | "llm" | "user";
+  ambiguous: boolean;
+};
+export type ModelMap = {
+  document_id: string;
+  sha256: string;
+  rules_version: number;
+  status: "confirmed" | "proposed" | "refused";
+  confirmed_by: string | null;
+  threshold: number;
+  roles: MapRole[];
+  missing_required: string[];
+  queued: string[];
+};
 export type AssumptionRow = { id: string; assumption: string; value: string; source: string; used_by: string; change_in: string };
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -199,6 +226,11 @@ export const api = {
   clearLlm: () => call<LlmSetting>("/api/settings/llm", { method: "DELETE" }),
   tenderPlain: () => call<TenderPlain>("/api/tender/plain"),
   requirements: () => call<{ requirements: Requirement[]; download: string }>("/api/template/requirements"),
+  map: (docId: string) => call<ModelMap>(`/api/workbooks/${docId}/map`),
+  confirmMap: (docId: string, overrides: Record<string, string>) => post<ModelMap>(`/api/workbooks/${docId}/map/confirm`, { overrides }),
+  proposeMap: (docId: string) => post<ModelMap>(`/api/workbooks/${docId}/map/propose`, {}),
+  confirmFact: (factId: number, confirmed: boolean) => post<TenderFact>(`/api/tender/facts/${factId}/confirm`, { confirmed }),
+  tenderFacts: () => call<{ facts: TenderFact[]; count: number; runs: string[] }>("/api/tender/facts"),
   goalSeek: (docId: string, variable: string, target: string, targetValue: number) =>
     post<GoalSeek>(`/api/workbooks/${docId}/goal-seek`, { variable, target, target_value: targetValue }),
   upload: async (file: File) => {

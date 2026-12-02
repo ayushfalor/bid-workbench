@@ -9,6 +9,7 @@ from ..config import get_settings
 from ..core.template import check_bid_model
 from ..db import SessionLocal
 from ..files import detect_kind, materialize, sha256
+from ..maps import latest_map
 from ..models import Document
 from ..schemas import DocumentOut, UploadOut
 from ..seed import add_document
@@ -56,4 +57,10 @@ async def upload(response: Response, file: UploadFile = File(...)):
     doc, created, run = add_document(name, content)
     if not created:
         response.status_code = 200  # same file already stored (deduplicated by hash)
-    return UploadOut(document=DocumentOut.model_validate(doc), created=created, reader_run_id=run.id if run else None)
+    status = (latest_map(doc.id) or check).status if kind == "workbook" else None
+    return UploadOut(
+        document=DocumentOut.model_validate(doc),
+        created=created,
+        reader_run_id=run.id if run else None,
+        map_status=status,
+    )

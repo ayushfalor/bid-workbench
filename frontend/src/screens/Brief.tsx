@@ -72,7 +72,7 @@ export function Brief({ workbook, docs }: { workbook: Doc; docs: Doc[] }) {
           <thead><tr><th>Item</th><th className="num">Amount</th><th>Basis</th></tr></thead>
           <tbody>
             {Object.entries(b.must_dos).map(([k, m]) => (
-              <tr key={k}><td>{MUST_DO_NAMES[k] ?? k}</td><td className="num">₹{m.cr.toFixed(1)} Cr</td><td className="what">₹{m.per_mw_inr.toLocaleString("en-IN")}/MW on {m.our_mw} MW, clause {m.clause}, page {m.pdf_page}</td></tr>
+              <tr key={k}><td>{MUST_DO_NAMES[k] ?? k}{m.confirmed && <span className="tag tag-ok">signed off</span>}</td><td className="num">₹{m.cr.toFixed(1)} Cr</td><td className="what">₹{m.per_mw_inr.toLocaleString("en-IN")}/MW on {m.our_mw} MW, clause {m.clause}, page {m.pdf_page}</td></tr>
             ))}
             {Object.keys(b.must_dos).length === 0 && <tr><td colSpan={3} className="note">Filled in from the tender once the Reader has read it.</td></tr>}
           </tbody>

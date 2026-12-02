@@ -86,5 +86,20 @@ def latest_fact_rows(document_id: Any | None = None) -> list[TenderFactRow]:
 
 def as_dict(row: TenderFactRow) -> dict[str, Any]:
     out = {k: getattr(row, k) for k in FACT_KEYS}
-    out.update(run_id=str(row.run_id), unusual=row.unusual, meaning=row.meaning)
+    out.update(id=row.id, run_id=str(row.run_id), unusual=row.unusual, meaning=row.meaning, confirmed=row.confirmed)
     return out
+
+
+def set_confirmed(fact_id: int, confirmed: bool) -> TenderFactRow | None:
+    """A person signs a fact off, or takes the signature back (D-017). The fact itself is untouched."""
+    from datetime import UTC, datetime
+
+    with SessionLocal() as s:
+        row = s.get(TenderFactRow, fact_id)
+        if row is None:
+            return None
+        row.confirmed = confirmed
+        row.confirmed_at = datetime.now(UTC) if confirmed else None
+        s.commit()
+        s.refresh(row)
+        return row

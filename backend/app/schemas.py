@@ -48,6 +48,7 @@ class UploadOut(BaseModel):
     document: DocumentOut
     created: bool
     reader_run_id: uuid.UUID | None
+    map_status: str | None = None  # confirmed | proposed, for a bid model (D-016); the Setup screen reads it
 
 
 class ScenarioIn(BaseModel):
@@ -188,3 +189,22 @@ class LiveOut(BaseModel):
     pace: list[dict[str, Any]]
     caveats: list[str]
     snapshot_id: str
+
+
+class MapConfirmIn(BaseModel):
+    overrides: dict[str, str] = Field(
+        default_factory=dict,
+        description="role -> cell a person chose, e.g. {'tariff': 'Inputs!C12'}; empty confirms as proposed",
+    )
+
+
+class MapOut(BaseModel):
+    document_id: uuid.UUID
+    sha256: str
+    rules_version: int
+    status: str  # confirmed | proposed | refused
+    confirmed_by: str | None
+    threshold: float
+    roles: list[dict[str, Any]]
+    missing_required: list[str]
+    queued: list[str] = Field(default_factory=list)  # run ids queued by a confirmation

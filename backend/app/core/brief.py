@@ -87,5 +87,7 @@ def must_dos(facts: list[Any], our_mw: float = 200.0) -> dict[str, Any]:
             "clause": str(_field(fact, "clause", "")),
             "pdf_page": _field(fact, "pdf_page"),
             "quote": str(_field(fact, "quote", "")),
+            "confirmed": bool(_field(fact, "confirmed", False)),
+            "fact_id": _field(fact, "id", None),
         }
     return out

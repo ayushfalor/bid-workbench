@@ -46,9 +46,14 @@ export default function App() {
   );
   const tender = files.find((d) => d.kind === "tender");
   const current = SCREENS.find((s) => s.key === screen) ?? ASSUMPTIONS;
+  const map = useLive(
+    useCallback(() => (workbook ? api.map(workbook.id) : Promise.resolve(null)), [workbook?.id]),
+    6000,
+    [workbook?.id],
+  );
   const runList = (runs.data ?? []) as Run[];
   const mine = [...((docRuns.data ?? []) as Run[]), ...runList];
-  const progress = progressFor(mine, workbook);
+  const progress = progressFor(mine, workbook, map.data?.status);
   const engine = mine.find((r) => r.kind === "engine" && r.status === "succeeded" && r.document_id === workbook?.id && !r.params?.scenario_id);
   const ourMw = (engine?.result as EngineResult | undefined)?.our_mw;
 
@@ -96,6 +101,11 @@ export default function App() {
           agents={(agents.data ?? []) as Agent[]}
           runs={runList}
           progress={progress}
+          map={map.data ?? null}
+          onMapChanged={() => {
+            map.refresh();
+            runs.refresh();
+          }}
           onUploaded={(id) => {
             setChosen(id);
             docs.refresh();

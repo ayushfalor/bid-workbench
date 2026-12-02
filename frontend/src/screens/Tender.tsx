@@ -6,6 +6,14 @@ export function Tender({ tender, workbook }: { tender: Doc | undefined; workbook
   const plain = useLive(() => (tender ? api.tenderPlain() : Promise.resolve(null)), 15000, [tender?.id]);
   const audit = useLive(() => (workbook ? api.latestRun("auditor", workbook.id) : Promise.resolve(null)), 10000, [workbook?.id]);
   const result = (run.data?.result ?? null) as TenderResult | null;
+  const rows = useLive(() => (tender ? api.tenderFacts() : Promise.resolve(null)), 10000, [tender?.id]);
+  const byField = new Map((rows.data?.facts ?? []).map((f) => [`${f.unusual ? "u:" : ""}${f.field}`, f]));
+  const tick = (f: TenderFact | undefined) =>
+    f?.id != null ? (
+      <label className="tick-fact" title="Tick when you have checked this fact against the tender yourself">
+        <input type="checkbox" checked={!!f.confirmed} onChange={(e) => api.confirmFact(f.id as number, e.target.checked).then(rows.refresh)} /> {f.confirmed ? "checked by you" : "sign off"}
+      </label>
+    ) : null;
   const mismatches = (((audit.data?.result ?? {}) as { findings?: Finding[] }).findings ?? []).filter((f) => f.id === "tender_mismatch");
   if (!tender) return <p className="note">Upload the tender (the RfS PDF) on <a href="#/setup">Setup</a> to see it here.</p>;
   const sections = plain.data?.sections ?? [];
@@ -28,6 +36,7 @@ export function Tender({ tender, workbook }: { tender: Doc | undefined; workbook
           {unusual.map((c) => (
             <div key={c.field} className="card meaning">
               <h3>{c.meaning?.title ?? c.field.replace(/_/g, " ")} <Badge ok={c.verified} /></h3>
+              {tick(byField.get(`u:${c.field}`))}
               <p><b>What it says.</b> {c.meaning?.what ?? "See the quote below."}</p>
               <p><b>For our bid.</b> {c.meaning?.for_us ?? "Read it with the legal team before bidding."}</p>
               <details>
@@ -56,7 +65,7 @@ export function Tender({ tender, workbook }: { tender: Doc | undefined; workbook
         <details className="engineer">
           <summary>Every fact the Reader pulled, with its quote ({result.facts.length} facts, {result.verified} checked on their page, {result.pages} pages)</summary>
           <table>
-            <thead><tr><th>Fact</th><th className="num">Value</th><th>Clause</th><th>Quote</th></tr></thead>
+            <thead><tr><th>Fact</th><th className="num">Value</th><th>Clause</th><th>Quote</th><th>Sign-off</th></tr></thead>
             <tbody>
               {result.facts.map((f) => (
                 <tr key={f.field}>
@@ -64,6 +73,7 @@ export function Tender({ tender, workbook }: { tender: Doc | undefined; workbook
                   <td className="num">{String(f.value)} <span className="note">{f.unit}</span></td>
                   <td>{f.clause} <span className="note">p.{f.pdf_page}</span></td>
                   <td className="what">{f.quote}</td>
+                  <td>{tick(byField.get(f.field))}</td>
                 </tr>
               ))}
             </tbody>

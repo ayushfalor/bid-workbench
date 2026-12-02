@@ -13,6 +13,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from .config import get_settings
+from .migrations import add_columns
 from .storage import migrate_rows_to_store
 
 log = logging.getLogger(__name__)
@@ -37,6 +38,7 @@ def init_db(retries: int = 60, delay: float = 1.0) -> None:
                 conn.execute(text("SELECT pg_advisory_xact_lock(724001)"))  # one creator at a time
                 Base.metadata.create_all(conn)
                 migrate_rows_to_store(conn)  # bytes out of documents rows, once, on an older database
+                add_columns(conn)  # columns newer than the table, on an older database
             return
         except OperationalError as exc:
             last_error = exc
