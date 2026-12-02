@@ -13,7 +13,15 @@ from typing import Any
 
 from sqlalchemy import select
 
-from .core.role_map import CONFIRM_THRESHOLD, Candidate, ModelMap, apply_overrides, from_dict, propose_map
+from .core.role_map import (
+    CONFIRM_THRESHOLD,
+    RULES_VERSION,
+    Candidate,
+    ModelMap,
+    apply_overrides,
+    from_dict,
+    propose_map,
+)
 from .db import SessionLocal
 from .models import ModelMapRow, Run
 
@@ -77,8 +85,12 @@ def latest_map(document_id: Any) -> ModelMap | None:
 
 
 def map_for(document_id: Any, path: str) -> ModelMap:
-    """The latest map, or a fresh extraction when none has been stored yet."""
-    return latest_map(document_id) or propose_and_save(document_id, path)
+    """The latest map; a fresh extraction when none is stored, or when the stored one predates the
+    current rules and no person confirmed it (a person's picks stand whatever the rules version)."""
+    current = latest_map(document_id)
+    if current is None or (current.rules_version < RULES_VERSION and current.confirmed_by != "user"):
+        return propose_and_save(document_id, path)
+    return current
 
 
 def confirm(document_id: Any, path: str, overrides: dict[str, str]) -> ModelMap:
@@ -134,3 +146,33 @@ def anchor_cells(document_id: Any | None, path: str) -> dict[str, str | None] | 
         return None
     cells = m.cells()
     return {k: cells.get(k) for k in ("tariff", "equity_irr", "min_dscr", "hurdle")}
+
+
+def quality(document_id: Any, m: ModelMap) -> dict[str, Any]:
+    """How well the model was read, in numbers a reviewer can check: roles sure, confirmed by a
+    person, drivers the map does not name, and how many formulas recalculate as Excel saved them."""
+    from .api.deps import latest_run
+
+    cells = {r.cell for r in m.roles if r.cell}
+    sure = sum(1 for r in m.roles if r.cell and (r.confidence >= CONFIRM_THRESHOLD or r.source == "user"))
+    by_user = sum(1 for r in m.roles if r.source == "user")
+    audit = (latest_run("auditor", document_id) or {}).get("result") or {}
+    drivers = audit.get("drivers") or []
+    unnamed = [
+        {"cell": d["cell"], "label": d.get("label", ""), "swing": d.get("swing")}
+        for d in drivers
+        if d.get("cell") not in cells
+    ]
+    reader = (latest_run("reader", document_id) or {}).get("result") or {}
+    parity = reader.get("parity") or {}
+    return {
+        "roles_total": len(m.roles),
+        "roles_found": sum(1 for r in m.roles if r.cell),
+        "roles_sure": sure,
+        "roles_by_user": by_user,
+        "drivers_ranked": len(drivers),
+        "unnamed_drivers": unnamed,
+        "formulas_matched": parity.get("matched"),
+        "formulas_compared": parity.get("compared"),
+        "probe": (m.probe or {}).get("engine_ok", False),
+    }

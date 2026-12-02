@@ -169,6 +169,7 @@ export type MapRole = {
   alternatives: MapCandidate[];
   source: "rules" | "llm" | "user";
   ambiguous: boolean;
+  unit?: string;
 };
 export type ModelMap = {
   document_id: string;
@@ -180,6 +181,19 @@ export type ModelMap = {
   roles: MapRole[];
   missing_required: string[];
   queued: string[];
+  probe?: { engine_ok: boolean; evaluations: number; pair: [string, string] | null; tariff_move?: number } | null;
+  quality?: MapQuality;
+};
+export type MapQuality = {
+  roles_total: number;
+  roles_found: number;
+  roles_sure: number;
+  roles_by_user: number;
+  drivers_ranked: number;
+  unnamed_drivers: { cell: string; label: string; swing: number | null }[];
+  formulas_matched: number | null;
+  formulas_compared: number | null;
+  probe: boolean;
 };
 export type AssumptionRow = { id: string; assumption: string; value: string; source: string; used_by: string; change_in: string };
 

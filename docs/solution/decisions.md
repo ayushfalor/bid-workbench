@@ -122,3 +122,22 @@ on the page by code; a bid manager still wants to say "I read it, it is right". 
 rows carry `confirmed` and `confirmed_at`; the Tender screen has a tick per fact, the Brief shows
 the sign-off on the must-dos. The fact itself never changes. Gave up: nothing; it is one column
 and one endpoint.
+
+**D-018 The map is judged by the model's own arithmetic (rules v2).**
+Why: labels, kinds and ranges can agree on the wrong cell; the model cannot be fooled about what
+moves its result. For every pick the extractor moves the cell by 1% through the compiled workbook
+and watches equity IRR: the tariff must lift it, the IRR cell must respond, the DSCR cell must
+respond, and each input must move it the way its role demands (capex down, CUF up, interest down,
+a hurdle not at all). Right earns 0.3, inert costs 0.3, the wrong way costs 0.5 (A-28). A formula
+cell is never probed as an input. The probe summary (which pair behaved, the IRR move, how many
+recalculations) is saved with the map, and a person's override still carries the probe's note
+without changing their pick. Units are read beside each role, with how a percent is stored.
+Cost: about twenty recalculations at upload, 3 seconds on the sample; the result is cached per
+file so the upload probes once. Gave up: a map on a workbook the engine cannot run is unprobed and
+says so.
+
+**D-019 A model-read quality line.**
+Why: a reviewer should see in one line how much of the reading is sure. Under the header:
+roles sure of twenty, how many a person confirmed, whether behaviour was checked, which ranked
+drivers the map does not name, and how many formulas recalculate as Excel saved them. All from
+the map, the Auditor's tornado and the Reader's parity; nothing new is computed.

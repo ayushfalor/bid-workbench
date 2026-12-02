@@ -208,3 +208,5 @@ class MapOut(BaseModel):
     roles: list[dict[str, Any]]
     missing_required: list[str]
     queued: list[str] = Field(default_factory=list)  # run ids queued by a confirmation
+    probe: dict[str, Any] | None = None  # what moving the inputs did to equity IRR
+    quality: dict[str, Any] = Field(default_factory=dict)  # roles sure, drivers unnamed, formulas matched

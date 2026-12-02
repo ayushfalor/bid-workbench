@@ -138,10 +138,14 @@ tariff, the equity IRR, the DSCR and the inputs. On upload it extracts a *map*: 
 roles the cell it found, the evidence (label, defined name, formula shape, value range, whether
 anything reads it), a score from fixed weights, and the runners-up. With a key, a model proposes
 cells too, from the labels and formulas only; every proposal goes through the same verifier and a
-model's word alone never confirms a role. When every required role is sure the map is confirmed by
-the rules and the agents run; a close call stops the pipeline and Setup asks a person to confirm or
+model's word alone never confirms a role. Every pick is then tested in the model's own arithmetic: the cell is moved 1% and equity IRR
+must move the way the role demands (the tariff lifts it, capex lowers it, a hurdle leaves it alone), which
+adds or removes confidence and is written into the evidence. When every required role is sure the map is
+confirmed by the rules and the agents run; a close call stops the pipeline and Setup asks a person to confirm or
 override, and that pick is final. Maps are rows in `model_maps`, found again by file hash. The
-Auditor, the Engine and the Copilot's what-ifs read the map; they do not match labels at run time.
+Auditor, the Engine and the Copilot's what-ifs read the map; they do not match labels at run time. One line
+under the header says how well the model was read: roles sure, picks confirmed by a person, drivers the map
+does not name, formulas that recalculate as Excel saved them.
 
 **Screens, in the order a new user meets them.** *Setup*: load files, confirm how the model was read, watch four ticks, turn on live AI.
 *Bid Brief*: the three numbers and why. *War Room*: win chance against return at every price; change any

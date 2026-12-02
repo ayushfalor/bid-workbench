@@ -104,14 +104,33 @@ def test_a_grocery_list_is_refused_with_what_is_missing(tmp_path):
     assert m.status == "refused" and m.missing_required == ("Tariff input", "Equity IRR result")
 
 
-def _ambiguous_copy(samples, tmp_path):
-    """The sample with a second 'Tariff' label beside another number, and no defined name to settle it."""
+def _unname_tariff(wb):
+    """Point every '=Tariff' at the cell itself and drop the defined name, so labels alone must decide."""
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for c in row:
+                if isinstance(c.value, str) and c.value.strip().upper() == "=TARIFF":
+                    c.value = "=Inputs!$C$12"
+    del wb.defined_names["Tariff"]
+
+
+def _two_tariffs(samples, live: bool):
+    """The sample with a second 'Tariff' input. live: years 14 to 25 read it, so both cells drive the model."""
+    from openpyxl.utils import get_column_letter
+
     wb = load_workbook(samples / "bid_model.xlsx")
+    _unname_tariff(wb)
     ws = wb["Inputs"]
     ws["B40"], ws["C40"] = "Tariff (alt)", 2.70
-    del wb.defined_names["Tariff"]
+    if live:
+        for col in range(17, 29):  # CashFlow Q8:AB8, years 14 to 25
+            wb["CashFlow"][f"{get_column_letter(col)}8"] = "=Inputs!$C$40"
+    return wb
+
+
+def _ambiguous_copy(samples, tmp_path):
     path = tmp_path / "ambiguous.xlsx"
-    wb.save(path)
+    _two_tariffs(samples, live=True).save(path)
     return str(path)
 
 
@@ -164,11 +183,8 @@ def test_a_map_survives_json(sample_map):
 def _ambiguous_bytes(samples) -> bytes:
     import io
 
-    wb = load_workbook(samples / "bid_model.xlsx")
-    ws = wb["Inputs"]
-    ws["B40"], ws["C40"] = "Tariff (alt)", 2.70
-    ws["B41"], ws["C41"] = "Ambiguity marker", 1  # a different hash from the fixture used by the unit test
-    del wb.defined_names["Tariff"]
+    wb = _two_tariffs(samples, live=True)
+    wb["Inputs"]["B41"], wb["Inputs"]["C41"] = "Ambiguity marker", 1  # a different hash from the unit-test fixture
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
@@ -178,7 +194,13 @@ def _ambiguous_bytes(samples) -> bytes:
 def test_the_sample_map_is_stored_and_confirmed_by_the_rules(api_client):
     doc = next(d for d in api_client.get("/api/documents").json() if d["filename"] == "bid_model.xlsx")
     out = api_client.get(f"/api/workbooks/{doc['id']}/map").json()
-    assert out["status"] == "confirmed" and out["confirmed_by"] == "rules" and out["rules_version"] >= 1
+    from app.core.role_map import RULES_VERSION
+
+    assert out["status"] == "confirmed" and out["confirmed_by"] == "rules" and out["rules_version"] == RULES_VERSION
+    assert out["probe"]["engine_ok"] and out["probe"]["pair"] == ["Inputs!C12", "Returns!C8"]
+    assert (
+        out["quality"]["roles_sure"] >= 18 and out["quality"]["formulas_matched"] == out["quality"]["formulas_compared"]
+    )
     roles = {r["role"]: r for r in out["roles"]}
     assert roles["tariff"]["cell"] == "Inputs!C12" and roles["equity_irr"]["cell"] == "Returns!C8"
     assert all(r["evidence"] for r in roles.values() if r["cell"]) and len(roles) >= 19
@@ -232,3 +254,54 @@ def test_the_engine_prices_the_cell_the_map_names(api_client):
     roles = {r["role"]: r for r in api_client.get(f"/api/workbooks/{doc['id']}/map").json()["roles"]}
     assert runs[0]["result"]["variable"].replace("$", "") == roles["tariff"]["cell"]
     assert runs[0]["result"]["irr_cell"].replace("$", "") == roles["equity_irr"]["cell"]
+
+
+# ---------- the behaviour probe (rules v2): the model's own arithmetic judges the picks ----------
+
+
+def test_the_probe_moves_each_pick_and_records_what_the_model_did(sample_map):
+    assert sample_map.probe and sample_map.probe["engine_ok"] and sample_map.probe["evaluations"] > 5
+    assert sample_map.probe["pair"] == ["Inputs!C12", "Returns!C8"] and sample_map.probe["tariff_move"] > 0
+    tariff, irr, dscr = sample_map.get("tariff"), sample_map.get("equity_irr"), sample_map.get("min_dscr")
+    assert any(e.startswith("moving it 1% moves equity IRR +") for e in tariff.evidence)
+    assert any("responds to the tariff" in e for e in irr.evidence)
+    assert any("responds to the tariff" in e for e in dscr.evidence)
+    hours, interest, modules = (
+        sample_map.get("hours_per_year"),
+        sample_map.get("interest_rate"),
+        sample_map.get("module_price"),
+    )
+    assert any("the expected way" in e and "+" in e for e in hours.evidence)
+    assert any("the expected way" in e and "-" in e for e in interest.evidence)
+    assert any("the expected way" in e and "-" in e for e in modules.evidence)
+    hurdle = sample_map.get("hurdle")
+    assert any("leaves equity IRR alone" in e for e in hurdle.evidence) and hurdle.confidence >= 0.8
+
+
+def test_units_are_read_and_percent_storage_is_named(sample_map):
+    assert sample_map.get("interest_rate").unit == "% p.a. (stored as a whole number, 9.25 for 9.25%)"
+    assert sample_map.get("debt_share").unit == "% (stored as a fraction, 0.0925 for 9.25%)"
+    assert sample_map.get("tariff").unit == "INR/kWh" and sample_map.get("capacity_mw").unit == "MW (AC)"
+
+
+def test_a_second_tariff_nothing_reads_is_settled_by_behaviour(samples, tmp_path):
+    """The older trap: a stray 'Tariff' number that feeds nothing. Unread and inert, it loses on evidence."""
+    from app.core.role_map import propose_map
+
+    path = tmp_path / "stray.xlsx"
+    _two_tariffs(samples, live=False).save(path)
+    m = propose_map(str(path))
+    tariff = m.get("tariff")
+    assert m.status == "confirmed" and tariff.cell == "Inputs!C12" and not tariff.ambiguous
+    assert any("moves equity IRR +" in e for e in tariff.evidence)
+    assert all(a.cell != "Inputs!C40" or a.score < 0.6 for a in tariff.alternatives), "the stray cell is nowhere near"
+
+
+def test_a_persons_pick_is_final_but_the_probe_still_tells_them(samples, tmp_path):
+    from app.core.role_map import apply_overrides, propose_map
+
+    path = str(samples / "bid_model.xlsx")
+    m = apply_overrides(propose_map(path), {"tariff": "Inputs!C21"}, path)  # the interest rate, by mistake
+    tariff = m.get("tariff")
+    assert tariff.cell == "Inputs!C21" and tariff.confidence == 1.0 and m.confirmed_by == "user"
+    assert any("the wrong way for this role" in e for e in tariff.evidence)

@@ -99,7 +99,7 @@ function Row({ r, threshold, pick, other, onPick, onOther }: { r: MapRole; thres
         </select>
         {pick === OTHER && <input value={other} onChange={(e) => onOther(e.target.value)} placeholder="Sheet!C12" aria-label={`Other cell for ${r.title}`} />}
       </td>
-      <td className="what">{r.label || "—"}</td>
+      <td className="what">{r.label || "—"}{r.unit && <div className="note">{r.unit}</div>}</td>
       <td className="num"><span className={`sure sure-${sure ? "yes" : "no"}`}>{pct(r.confidence)}</span>{r.source === "user" ? " you" : ""}</td>
       <td className="what">
         <button className="link" onClick={() => setWhy((w) => !w)}>{why ? "hide" : "why"}</button>

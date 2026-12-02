@@ -18,6 +18,8 @@ router = APIRouter(prefix="/api/workbooks", tags=["map"])
 def _out(document_id: uuid.UUID, m, queued: list[str] | None = None) -> MapOut:
     data = m.to_dict()
     return MapOut(
+        probe=m.probe,
+        quality=maps.quality(document_id, m),
         document_id=document_id,
         sha256=m.sha256,
         rules_version=m.rules_version,
